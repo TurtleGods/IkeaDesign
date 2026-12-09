@@ -5,6 +5,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 ## Features available now
 
 - Enter room width, depth and ceiling height in meters.
+- Place additional floor areas and ceiling panels with independent dimensions, elevation, rotation and finish.
 - Add dimension controlled door and window openings to the room's back and left walls.
 - Change floor, wall and ceiling colors. Show or hide the ceiling while editing.
 - Add and move sofas, tables, chairs, beds, kitchen cabinets, sinks, cooktops, refrigerators, shelves and independent wall segments. Door and window wall segments have dimension controlled openings. Edit measurements, position, rotation and finish.

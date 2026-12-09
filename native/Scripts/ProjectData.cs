@@ -45,6 +45,7 @@ public sealed class ItemData
     public string Kind { get; set; } = "box";
     public string Name { get; set; } = "Object";
     public float X { get; set; }
+    public float Y { get; set; }
     public float Z { get; set; }
     public float Rotation { get; set; }
     public float Width { get; set; } = 1;

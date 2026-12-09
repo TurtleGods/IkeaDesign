@@ -257,11 +257,17 @@ public partial class Main : Control
 
     private void CreateItem(ItemData item)
     {
-        var root = new Node3D { Name = item.Id, Position = new Vector3(item.X, 0, item.Z), Rotation = new Vector3(0, item.Rotation, 0) };
+        var root = new Node3D { Name = item.Id, Position = new Vector3(item.X, item.Y, item.Z), Rotation = new Vector3(0, item.Rotation, 0) };
         _itemRoot.AddChild(root); _itemNodes[item.Id] = root;
         var w = item.Width; var d = item.Depth; var h = item.Height;
         switch (item.Kind)
         {
+            case "floorzone":
+                Box(root, new Vector3(w,h,d), new Vector3(0,-h/2+.015f,0), item.Color);
+                break;
+            case "ceilingpanel":
+                Box(root, new Vector3(w,h,d), Vector3.Zero, item.Color);
+                break;
             case "sofa":
                 Box(root, new Vector3(w, .22f, d), new Vector3(0, .23f, 0), "#59625b");
                 Box(root, new Vector3(w-.12f, .28f, d-.15f), new Vector3(0, .49f, .03f), item.Color);
@@ -336,7 +342,8 @@ public partial class Main : Control
             default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
         }
         var hit = new StaticBody3D(); hit.SetMeta("item_id", item.Id); root.AddChild(hit);
-        var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(Math.Max(w,.1f),Math.Max(h,.1f),Math.Max(d,.1f)) }, Position = new Vector3(0,h/2,0) };
+        float centerY = item.Kind == "floorzone" ? -h/2+.015f : item.Kind == "ceilingpanel" ? 0 : h/2;
+        var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(Math.Max(w,.1f),Math.Max(h,.1f),Math.Max(d,.1f)) }, Position = new Vector3(0,centerY,0) };
         hit.AddChild(shape);
         if (_selectedId == item.Id) AddSelection(root,item);
     }
@@ -468,7 +475,8 @@ public partial class Main : Control
 
     private void AddSelection(Node3D root, ItemData item)
     {
-        var outline = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(item.Width+.04f,item.Height+.04f,item.Depth+.04f) }, Position = new Vector3(0,item.Height/2,0) };
+        float centerY = item.Kind == "floorzone" ? -item.Height/2+.015f : item.Kind == "ceilingpanel" ? 0 : item.Height/2;
+        var outline = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(item.Width+.04f,item.Height+.04f,item.Depth+.04f) }, Position = new Vector3(0,centerY,0) };
         outline.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(.1f,.65f,.45f,.15f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         root.AddChild(outline);
     }
@@ -535,7 +543,7 @@ public partial class Main : Control
         var tabs=new HBoxContainer();_left.AddChild(tabs);
         tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
         Section(_left,"Add to room","Place a piece, then set its exact size.");
-        foreach(var (kind,label) in new[]{("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("sink","Kitchen sink"),("cooktop","Cooktop"),("fridge","Refrigerator"),("shelf","Shelf"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("light","Ceiling light")})
+        foreach(var (kind,label) in new[]{("floorzone","Floor area"),("ceilingpanel","Ceiling panel"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("sink","Kitchen sink"),("cooktop","Cooktop"),("fridge","Refrigerator"),("shelf","Shelf"),("light","Ceiling light")})
             _left.AddChild(Action("+  "+label,()=>AddItem(kind,label)));
         Section(_left,$"In this room  ·  {_project.Items.Count}");
         foreach(var item in _project.Items)
@@ -590,9 +598,10 @@ public partial class Main : Control
         Section(_right,"Size");
         Number(_right,"Width",item.Width,.1,20,.05,v=>UpdateItem(item,i=>i.Width=(float)v));
         Number(_right,"Depth",item.Depth,.04,20,.05,v=>UpdateItem(item,i=>i.Depth=(float)v));
-        Number(_right,"Height",item.Height,.1,8,.05,v=>UpdateItem(item,i=>i.Height=(float)v));
+        Number(_right,item.Kind is "floorzone" or "ceilingpanel" ? "Thickness" : "Height",item.Height,.02,8,.05,v=>UpdateItem(item,i=>i.Height=(float)v));
         Section(_right,"Position");
         Number(_right,"X",item.X,-30,30,.05,v=>UpdateItem(item,i=>i.X=(float)v));
+        Number(_right,"Elevation (Y)",item.Y,-2,8,.05,v=>UpdateItem(item,i=>i.Y=(float)v));
         Number(_right,"Z",item.Z,-30,30,.05,v=>UpdateItem(item,i=>i.Z=(float)v));
         Number(_right,"Rotation °",item.Rotation*180/Mathf.Pi,-360,360,5,v=>UpdateItem(item,i=>i.Rotation=(float)v*Mathf.Pi/180));
         if(item.Kind=="doorway"||item.Kind=="windowwall")
@@ -634,9 +643,11 @@ public partial class Main : Control
 
     private void AddItem(string kind,string label)
     {
-        var dimensions=kind switch {"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
-        var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z };
+        var dimensions=kind switch {"floorzone"=>new Vector3(2.4f,.04f,2.4f),"ceilingpanel"=>new Vector3(2.4f,.06f,2.4f),"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
+        var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z,Y=kind=="ceilingpanel"?_project.Room.Height:0 };
         if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
+        if(kind=="floorzone")item.Color="#b58f70";
+        if(kind=="ceilingpanel")item.Color=_project.Room.CeilingColor;
         if(kind=="windowwall"){item.OpeningWidth=1.2f;item.OpeningHeight=1.1f;item.SillHeight=.85f;}
         _project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
     }
@@ -694,7 +705,7 @@ public partial class Main : Control
             if(_dragging && _selectedId!=null && FloorPoint(motion.Position,out var point))
             {
                 var item=_project.Items.FirstOrDefault(x=>x.Id==_selectedId);
-                if(item!=null){item.X=Mathf.Clamp(point.X+_dragOffset.X,-_project.Room.Width/2+.1f,_project.Room.Width/2-.1f);item.Z=Mathf.Clamp(point.Z+_dragOffset.Z,-_project.Room.Depth/2+.1f,_project.Room.Depth/2-.1f);_itemNodes[item.Id].Position=new Vector3(item.X,0,item.Z);MarkDirty();}
+                if(item!=null){item.X=Mathf.Clamp(point.X+_dragOffset.X,-_project.Room.Width/2+.1f,_project.Room.Width/2-.1f);item.Z=Mathf.Clamp(point.Z+_dragOffset.Z,-_project.Room.Depth/2+.1f,_project.Room.Depth/2-.1f);_itemNodes[item.Id].Position=new Vector3(item.X,item.Y,item.Z);MarkDirty();}
             }
             _lastMouse=motion.Position;
         }
