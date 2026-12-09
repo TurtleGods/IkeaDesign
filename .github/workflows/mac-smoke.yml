@@ -1,0 +1,44 @@
+name: macOS smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: Apple Silicon
+            runner: macos-15
+          - arch: Intel
+            runner: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Download Godot .NET editor
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 \
+            --output godot-macos.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_macos.universal.zip
+          unzip -q godot-macos.zip -d godot
+          editor="$(find godot -path '*/Contents/MacOS/Godot' -type f -print -quit)"
+          test -n "$editor"
+          chmod +x "$editor"
+          echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
+      - name: Build C# project
+        run: dotnet build native/Homeform.csproj
+      - name: Run scene smoke test
+        shell: bash
+        run: "$GODOT" --headless --path native res://Tests/Smoke.tscn --quit-after 120
