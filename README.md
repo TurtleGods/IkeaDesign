@@ -1,0 +1,49 @@
+# Homeform Studio
+
+Homeform Studio is a native Godot/C# home design editor for Windows and macOS. The Godot project is in [`native`](native/). It renders through the GPU, using Godot's compatibility renderer for broad support, including older Radeon cards and Intel Macs.
+
+## Features available now
+
+- Enter room width, depth and ceiling height in meters.
+- Change floor, wall and ceiling colors. Show or hide the ceiling while editing.
+- Add and move sofas, tables, chairs, beds, kitchen cabinets, shelves and independent wall segments. Edit their measurements, position, rotation and finish.
+- Add ceiling lights. Edit brightness, range, color and optional shadows. Lighting is a rendering effect, not a physics simulation.
+- Import a local product photo. A clear or transparent background produces an extruded outline; other photos become a textured 3D size proxy. Both can be resized.
+- Import a local `.glb` model with its real 3D geometry.
+- Switch between a perspective view and a top down floor plan.
+- Save/open `.homeform.json` projects. Imported assets are copied beside the project file in an `_assets` folder so the project can move to another computer.
+
+A single product image does not reveal hidden sides or accurate dimensions. Photo objects use manually editable measurements; full AI reconstruction is not implemented. The RX 480 is useful for rendering but is not on AMD's current supported ROCm list, so an AI reconstruction backend needs separate hardware testing.
+
+## Run from source
+
+Install the **Godot 4.7.2 .NET editor** and the **.NET 8 SDK**, then open `native/project.godot` and press F6/F5. On this development machine, a portable Godot editor was downloaded into `.tools/` and can be launched with:
+
+```powershell
+.\run.ps1
+```
+
+On a Mac, open the same Godot project with the macOS Godot .NET editor. The source targets both Intel and Apple Silicon. Exporting signed or notarized Mac builds requires the usual Apple signing setup.
+
+To compile from the command line:
+
+```powershell
+dotnet build native/Homeform.csproj
+```
+
+## Packaged builds
+
+The `release` directory contains a Windows build and a Universal 2 macOS ZIP. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A packaged build does **not** require the Godot editor or a separate .NET install.
+
+The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was built on Windows and has not yet been run on either Mac. It is not signed or notarized. Perform final Mac testing and signing on a Mac before distributing it.
+
+## Controls
+
+- Left click a piece to select it, then drag it across the floor.
+- Right drag in the 3D viewport to orbit.
+- Scroll to zoom.
+- Use the right side panel for exact measurements and light controls.
+
+The light brightness and range controls change GPU rendering. Shadows are optional and off by default; no lighting physics solver is involved.
+
+The old Electron experiment was removed after choosing Godot as the desktop stack.
