@@ -376,25 +376,25 @@ public partial class Main : Control
         var image = Image.LoadFromFile(item.AssetPath);
         if (image == null || image.IsEmpty()) { Box(root,new Vector3(item.Width,item.Height,Math.Max(item.Depth,.04f)),new Vector3(0,item.Height/2,0),"#deded8"); return; }
         var texture = ImageTexture.CreateFromImage(image);
-        if (TryPhotoHull(image,out var hull))
+        if (TryPhotoOutline(image,out var outline,out var triangles))
         {
             var front = new SurfaceTool();
             front.Begin(Mesh.PrimitiveType.Triangles);
             front.SetMaterial(new StandardMaterial3D { AlbedoTexture=texture,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,CullMode=BaseMaterial3D.CullModeEnum.Disabled });
-            for(int i=1;i<hull.Length-1;i++)
-                foreach(var point in new[]{hull[0],hull[i],hull[i+1]})
-                {
-                    front.SetUV(new Vector2(point.X/image.GetWidth(),point.Y/image.GetHeight()));
-                    front.AddVertex(PhotoVertex(point,item,image.GetWidth(),image.GetHeight(),item.Depth/2));
-                }
+            foreach(int index in triangles)
+            {
+                var point=outline[index];
+                front.SetUV(new Vector2(point.X/image.GetWidth(),point.Y/image.GetHeight()));
+                front.AddVertex(PhotoVertex(point,item,image.GetWidth(),image.GetHeight(),item.Depth/2));
+            }
             root.AddChild(new MeshInstance3D { Mesh=front.Commit() });
             var sides = new SurfaceTool();
             sides.Begin(Mesh.PrimitiveType.Triangles);
             sides.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#c7c9c3"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
-            for(int i=0;i<hull.Length;i++)
+            for(int i=0;i<outline.Length;i++)
             {
-                var a=PhotoVertex(hull[i],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
-                var b=PhotoVertex(hull[(i+1)%hull.Length],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
+                var a=PhotoVertex(outline[i],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
+                var b=PhotoVertex(outline[(i+1)%outline.Length],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
                 var c=new Vector3(a.X,a.Y,-item.Depth/2);var d=new Vector3(b.X,b.Y,-item.Depth/2);
                 foreach(var vertex in new[]{a,c,b,b,c,d,c,a,d,d,a,b})sides.AddVertex(vertex);
             }
@@ -413,9 +413,9 @@ public partial class Main : Control
     private static Vector3 PhotoVertex(Vector2 point, ItemData item, int pixelsWide, int pixelsHigh, float z)
         => new((point.X/pixelsWide-.5f)*item.Width,(1-point.Y/pixelsHigh)*item.Height,z);
 
-    private static bool TryPhotoHull(Image image,out Vector2[] hull)
+    private static bool TryPhotoOutline(Image image,out Vector2[] outline,out int[] triangles)
     {
-        hull=Array.Empty<Vector2>();
+        outline=Array.Empty<Vector2>();triangles=Array.Empty<int>();
         int width=image.GetWidth(),height=image.GetHeight();
         if(width<4||height<4)return false;
         var corners=new[]{image.GetPixel(0,0),image.GetPixel(width-1,0),image.GetPixel(0,height-1),image.GetPixel(width-1,height-1)};
@@ -423,18 +423,40 @@ public partial class Main : Control
         bool transparent=corners.Any(c=>c.A<.8f);
         float cornerSpread=corners.Max(c=>ColorDistance(c,background));
         if(!transparent&&cornerSpread>.14f)return false;
-        int step=Math.Max(1,Math.Max(width,height)/128);
-        var points=new List<Vector2>();int total=0;
-        for(int y=0;y<height;y+=step)for(int x=0;x<width;x+=step)
+        int maskWidth=Math.Min(width,256),maskHeight=Math.Max(1,(int)Math.Round((double)height*maskWidth/width));
+        if(maskHeight>256){maskHeight=256;maskWidth=Math.Max(1,(int)Math.Round((double)width*maskHeight/height));}
+        using var sample=(Image)image.Duplicate();
+        if(maskWidth!=width||maskHeight!=height)sample.Resize(maskWidth,maskHeight,Image.Interpolation.Bilinear);
+        using var maskImage=Image.CreateEmpty(maskWidth,maskHeight,false,Image.Format.Rgba8);
+        int foreground=0;
+        for(int y=0;y<maskHeight;y++)for(int x=0;x<maskWidth;x++)
         {
-            var pixel=image.GetPixel(x,y);total++;
-            bool foreground=transparent?pixel.A>.45f:ColorDistance(pixel,background)>.16f;
-            if(foreground)points.Add(new Vector2(x+step*.5f,y+step*.5f));
+            var pixel=sample.GetPixel(x,y);
+            bool isForeground=transparent?pixel.A>.45f:ColorDistance(pixel,background)>.16f;
+            if(isForeground){maskImage.SetPixel(x,y,Colors.White);foreground++;}
         }
-        if(points.Count<12||points.Count>total*.93f)return false;
-        hull=Geometry2D.ConvexHull(points.ToArray());
-        if(hull.Length>1&&hull[0].DistanceSquaredTo(hull[^1])<.001f)hull=hull[..^1];
-        return hull.Length>=3;
+        if(foreground<12||foreground>maskWidth*maskHeight*.93f)return false;
+        using var bitmap=new Bitmap();
+        bitmap.CreateFromImageAlpha(maskImage,.45f);
+        var polygons=bitmap.OpaqueToPolygons(new Rect2I(0,0,maskWidth,maskHeight),1.1f);
+        Vector2[]? largest=null;float largestArea=0;
+        foreach(var polygon in polygons)
+        {
+            float area=Mathf.Abs(PolygonArea(polygon));
+            if(polygon.Length>=3&&area>largestArea){largest=polygon;largestArea=area;}
+        }
+        if(largest==null)return false;
+        triangles=Geometry2D.TriangulatePolygon(largest);
+        if(triangles.Length<3)return false;
+        outline=largest.Select(p=>new Vector2(p.X*width/maskWidth,p.Y*height/maskHeight)).ToArray();
+        return true;
+    }
+
+    private static float PolygonArea(Vector2[] points)
+    {
+        float twiceArea=0;
+        for(int i=0;i<points.Length;i++)twiceArea+=points[i].X*points[(i+1)%points.Length].Y-points[(i+1)%points.Length].X*points[i].Y;
+        return twiceArea/2;
     }
 
     private static float ColorDistance(Color a,Color b)

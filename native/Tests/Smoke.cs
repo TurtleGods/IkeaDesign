@@ -32,6 +32,16 @@ public partial class Smoke : Node
             var itemNodes=(Dictionary<string,Node3D>)typeof(Main).GetField("_itemNodes",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
             var photoRoot=itemNodes[photoId];
             if(!photoRoot.GetChildren().OfType<MeshInstance3D>().Any(mesh=>mesh.Mesh is ArrayMesh))throw new Exception("Photo silhouette was not generated.");
+            var cutout=Image.CreateEmpty(64,64,false,Image.Format.Rgba8);
+            cutout.Fill(Colors.Transparent);
+            for(int y=8;y<54;y++)for(int x=8;x<56;x++)
+                if(x<19||x>44||y>42)cutout.SetPixel(x,y,new Color("#567d62"));
+            var outlineArgs=new object?[]{cutout,null,null};
+            var outlined=(bool)typeof(Main).GetMethod("TryPhotoOutline",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,outlineArgs)!;
+            var outline=(Vector2[])outlineArgs[1]!;
+            if(!outlined||outline.Length<6||Geometry2D.IsPointInPolygon(new Vector2(32,20),outline)||
+                !Geometry2D.IsPointInPolygon(new Vector2(13,20),outline))
+                throw new Exception("Photo outline lost the concave cutout.");
             Invoke(editor,"AddItem","doorway","Door opening");
             Invoke(editor,"AddItem","windowwall","Window wall");
             if(data.Items.Count!=7||itemNodes[data.Items.Last().Id].GetChildren().OfType<MeshInstance3D>().Count()<4)
@@ -69,7 +79,7 @@ public partial class Smoke : Node
             if(reopened.Items.Count!=12||reopened.Room.Openings.Count!=2||
                 Math.Abs(reopened.Items.First(x=>x.Id==ceiling.Id).Y-reopened.Room.Height)>.001f||
                 !System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
-            GD.Print("Homeform smoke passed: photo extrusion, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light.");
+            GD.Print("Homeform smoke passed: concave photo extrusion, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
