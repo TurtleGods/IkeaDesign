@@ -36,13 +36,30 @@ public partial class Smoke : Node
             Invoke(editor,"AddItem","windowwall","Window wall");
             if(data.Items.Count!=7||itemNodes[data.Items.Last().Id].GetChildren().OfType<MeshInstance3D>().Count()<4)
                 throw new Exception("Door/window wall generation failed.");
+            Invoke(editor,"AddRoomOpening","Back",false);
+            Invoke(editor,"AddRoomOpening","Left",true);
+            if(data.Room.Openings.Count!=2)throw new Exception("Exterior wall opening controls failed.");
+            var roomRoot=(Node3D)typeof(Main).GetField("_roomRoot",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
+            bool backDoorIsSolid=roomRoot.GetChildren().OfType<MeshInstance3D>().Any(mesh =>
+                mesh.Mesh is BoxMesh box && Math.Abs(mesh.Position.Z+data.Room.Depth/2)<.001f &&
+                Math.Abs(mesh.Position.X)<box.Size.X/2 && mesh.Position.Y-box.Size.Y/2<1 && mesh.Position.Y+box.Size.Y/2>1);
+            if(backDoorIsSolid)throw new Exception("Exterior doorway was not cut out of the wall.");
+            if(!roomRoot.GetChildren().OfType<MeshInstance3D>().Any(mesh =>
+                mesh.MaterialOverride is StandardMaterial3D material && material.Transparency==BaseMaterial3D.TransparencyEnum.Alpha))
+                throw new Exception("Exterior window glass was not generated.");
+            foreach(var kind in new[]{"sink","cooktop","fridge"})
+            {
+                Invoke(editor,"AddItem",kind,kind);
+                if(itemNodes[data.Items.Last().Id].GetChildren().OfType<MeshInstance3D>().Count()<4)
+                    throw new Exception($"Kitchen module {kind} was not generated.");
+            }
             var savePath=Path.Combine(folder,"Test.homeform.json");
             Invoke(editor,"SaveProject",savePath);
             if(!System.IO.File.Exists(savePath)||!Directory.Exists(Path.Combine(folder,"Test.homeform_assets")))throw new Exception("Project save failed.");
             Invoke(editor,"LoadProject",savePath);
             var reopened=GetProject(editor);
-            if(reopened.Items.Count!=7||!System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
-            GD.Print("Homeform smoke passed: photo extrusion, door/window openings, save, reopen, asset copy, default light.");
+            if(reopened.Items.Count!=10||reopened.Room.Openings.Count!=2||!System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
+            GD.Print("Homeform smoke passed: photo extrusion, wall openings, kitchen modules, save, reopen, asset copy, default light.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}

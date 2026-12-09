@@ -25,6 +25,18 @@ public sealed class RoomData
     public string WallColor { get; set; } = "#f2f0e9";
     public string CeilingColor { get; set; } = "#ffffff";
     public bool ShowCeiling { get; set; }
+    public List<RoomOpeningData> Openings { get; set; } = new();
+}
+
+public sealed class RoomOpeningData
+{
+    public string Id { get; set; } = System.Guid.NewGuid().ToString("N");
+    public string Wall { get; set; } = "Back";
+    public bool IsWindow { get; set; }
+    public float Center { get; set; }
+    public float Width { get; set; } = .9f;
+    public float Height { get; set; } = 2.1f;
+    public float SillHeight { get; set; } = .85f;
 }
 
 public sealed class ItemData

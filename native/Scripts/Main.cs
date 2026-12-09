@@ -188,8 +188,8 @@ public partial class Main : Control
         Clear(_roomRoot);
         var r = _project.Room;
         Box(_roomRoot, new Vector3(r.Width, .08f, r.Depth), new Vector3(0, -.04f, 0), r.FloorColor);
-        Box(_roomRoot, new Vector3(r.Width, r.Height, .08f), new Vector3(0, r.Height/2, -r.Depth/2), r.WallColor);
-        Box(_roomRoot, new Vector3(.08f, r.Height, r.Depth), new Vector3(-r.Width/2, r.Height/2, 0), r.WallColor);
+        BuildRoomWall(r, "Back");
+        BuildRoomWall(r, "Left");
         if (r.ShowCeiling)
         {
             var ceiling = Box(_roomRoot, new Vector3(r.Width, .06f, r.Depth), new Vector3(0, r.Height, 0), r.CeilingColor);
@@ -201,6 +201,53 @@ public partial class Main : Control
         for (float z = -r.Depth/2; z <= r.Depth/2 + .01f; z += .5f)
             Box(_roomRoot, new Vector3(r.Width, .002f, .006f), new Vector3(0, .005f, z), "#b5b3aa");
     }
+
+    private void BuildRoomWall(RoomData room, string wall)
+    {
+        float length = wall == "Back" ? room.Width : room.Depth;
+        float height = room.Height;
+        var openings = (room.Openings ?? new List<RoomOpeningData>())
+            .Where(x => x.Wall == wall).Select(x =>
+            {
+                float width = Mathf.Clamp(x.Width, .3f, length);
+                float center = Mathf.Clamp(x.Center, -length / 2 + width / 2, length / 2 - width / 2);
+                float bottom = x.IsWindow ? Mathf.Clamp(x.SillHeight, .1f, height - .4f) : 0;
+                float top = Mathf.Min(height, bottom + Mathf.Clamp(x.Height, .3f, height - bottom));
+                return (Data: x, Left: center - width / 2, Right: center + width / 2, Bottom: bottom, Top: top);
+            }).ToArray();
+        var horizontal = new List<float> { -length / 2, length / 2 };
+        var vertical = new List<float> { 0, height };
+        foreach (var opening in openings)
+        {
+            horizontal.Add(opening.Left); horizontal.Add(opening.Right);
+            vertical.Add(opening.Bottom); vertical.Add(opening.Top);
+        }
+        horizontal = horizontal.Distinct().OrderBy(x => x).ToList();
+        vertical = vertical.Distinct().OrderBy(x => x).ToList();
+        for (int x = 0; x < horizontal.Count - 1; x++)
+        for (int y = 0; y < vertical.Count - 1; y++)
+        {
+            float start = horizontal[x], end = horizontal[x + 1];
+            float bottom = vertical[y], top = vertical[y + 1];
+            if (end - start < .001f || top - bottom < .001f) continue;
+            float midX = (start + end) / 2, midY = (bottom + top) / 2;
+            if (openings.Any(o => midX > o.Left && midX < o.Right && midY > o.Bottom && midY < o.Top)) continue;
+            RoomWallBox(room, wall, end - start, top - bottom, midX, midY, .08f, room.WallColor);
+        }
+        foreach (var opening in openings.Where(x => x.Data.IsWindow))
+        {
+            var glass = RoomWallBox(room, wall, opening.Right - opening.Left, opening.Top - opening.Bottom,
+                (opening.Left + opening.Right) / 2, (opening.Bottom + opening.Top) / 2, .018f, "#a9c6ce");
+            var material = (StandardMaterial3D)glass.MaterialOverride;
+            material.AlbedoColor = new Color(.55f, .76f, .83f, .35f);
+            material.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
+        }
+    }
+
+    private MeshInstance3D RoomWallBox(RoomData room, string wall, float length, float height, float along, float elevation, float thickness, string color)
+        => wall == "Back"
+            ? Box(_roomRoot, new Vector3(length, height, thickness), new Vector3(along, elevation, -room.Depth / 2), color)
+            : Box(_roomRoot, new Vector3(thickness, height, length), new Vector3(-room.Width / 2, elevation, along), color);
 
     private void RebuildItems()
     {
@@ -230,6 +277,31 @@ public partial class Main : Control
             case "cabinet":
                 Box(root, new Vector3(w, h-.04f, d), new Vector3(0, (h-.04f)/2, 0), item.Color);
                 Box(root, new Vector3(w+.04f, .04f, d+.04f), new Vector3(0, h-.02f, 0), "#e5dfd4");
+                break;
+            case "sink":
+                Box(root, new Vector3(w, h-.05f, d), new Vector3(0, (h-.05f)/2, 0), item.Color);
+                Box(root, new Vector3(w+.03f, .05f, d+.03f), new Vector3(0, h-.025f, 0), "#e5dfd4");
+                Box(root, new Vector3(w*.52f, .012f, d*.56f), new Vector3(0,h+.007f,0), "#657477");
+                Box(root, new Vector3(w*.43f, .013f, d*.47f), new Vector3(0,h+.015f,0), "#aab8b9");
+                Box(root, new Vector3(.025f,.22f,.025f), new Vector3(0,h+.12f,-d*.3f), "#aab8b9");
+                Box(root, new Vector3(.025f,.025f,d*.24f), new Vector3(0,h+.22f,-d*.18f), "#aab8b9");
+                break;
+            case "cooktop":
+                Box(root, new Vector3(w,h-.05f,d),new Vector3(0,(h-.05f)/2,0),item.Color);
+                Box(root, new Vector3(w+.03f,.05f,d+.03f),new Vector3(0,h-.025f,0),"#e5dfd4");
+                Box(root, new Vector3(w*.85f,.012f,d*.78f),new Vector3(0,h+.006f,0),"#333b3b");
+                foreach(float x in new[]{-w*.23f,w*.23f})foreach(float z in new[]{-d*.19f,d*.19f})
+                {
+                    var burner=new MeshInstance3D { Mesh=new CylinderMesh { TopRadius=.075f,BottomRadius=.075f,Height=.012f },Position=new Vector3(x,h+.018f,z),MaterialOverride=MakeMaterial("#8b9695") };
+                    root.AddChild(burner);
+                }
+                break;
+            case "fridge":
+                Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color);
+                Box(root,new Vector3(w-.025f,h*.55f,.012f),new Vector3(0,h*.72f,d/2+.007f),"#dbe0dc");
+                Box(root,new Vector3(w-.025f,h*.36f,.012f),new Vector3(0,h*.18f,d/2+.007f),"#dbe0dc");
+                Box(root,new Vector3(.018f,h*.17f,.02f),new Vector3(w*.32f,h*.54f,d/2+.025f),"#687677");
+                Box(root,new Vector3(.018f,h*.14f,.02f),new Vector3(w*.32f,h*.31f,d/2+.025f),"#687677");
                 break;
             case "bed":
                 Box(root, new Vector3(w, .25f, d), new Vector3(0,.2f,0), "#9f8f7d");
@@ -429,7 +501,30 @@ public partial class Main : Control
         ceiling.Toggled += value => { r.ShowCeiling=value;RebuildRoom();MarkDirty(); };
         _left.AddChild(ceiling);
         _left.AddChild(Text("Ceiling is hidden by default to keep the room visible.",10,false,_muted));
+        Section(_left,"Exterior wall openings","Set the position and size in meters. Back and left walls stay visible in the 3D editor.");
+        _left.AddChild(Action("+ Back wall door",()=>AddRoomOpening("Back",false)));
+        _left.AddChild(Action("+ Back wall window",()=>AddRoomOpening("Back",true)));
+        _left.AddChild(Action("+ Left wall door",()=>AddRoomOpening("Left",false)));
+        _left.AddChild(Action("+ Left wall window",()=>AddRoomOpening("Left",true)));
+        foreach(var opening in r.Openings ?? new List<RoomOpeningData>())
+        {
+            var current=opening;
+            Section(_left,$"{current.Wall} wall {(current.IsWindow ? "window" : "door")}");
+            Number(_left,"Offset from wall center",current.Center,-15,15,.05,v=>{current.Center=(float)v;RebuildRoom();MarkDirty();});
+            Number(_left,"Opening width",current.Width,.3,15,.05,v=>{current.Width=(float)v;RebuildRoom();MarkDirty();});
+            Number(_left,"Opening height",current.Height,.3,8,.05,v=>{current.Height=(float)v;RebuildRoom();MarkDirty();});
+            if(current.IsWindow)Number(_left,"Sill height",current.SillHeight,.1,7,.05,v=>{current.SillHeight=(float)v;RebuildRoom();MarkDirty();});
+            _left.AddChild(Action("Remove opening",()=>{r.Openings?.Remove(current);RebuildRoom();ShowRoomControls();MarkDirty();}));
+        }
         ShowInspector();
+    }
+
+    private void AddRoomOpening(string wall,bool isWindow)
+    {
+        _project.Room.Openings ??= new List<RoomOpeningData>();
+        _project.Room.Openings.Add(new RoomOpeningData { Wall=wall, IsWindow=isWindow,
+            Height=isWindow?1.1f:2.1f, Width=isWindow?1.2f:.9f });
+        RebuildRoom();ShowRoomControls();MarkDirty();
     }
 
     private void ShowObjects()
@@ -440,7 +535,7 @@ public partial class Main : Control
         var tabs=new HBoxContainer();_left.AddChild(tabs);
         tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
         Section(_left,"Add to room","Place a piece, then set its exact size.");
-        foreach(var (kind,label) in new[]{("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("shelf","Shelf"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("light","Ceiling light")})
+        foreach(var (kind,label) in new[]{("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("sink","Kitchen sink"),("cooktop","Cooktop"),("fridge","Refrigerator"),("shelf","Shelf"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("light","Ceiling light")})
             _left.AddChild(Action("+  "+label,()=>AddItem(kind,label)));
         Section(_left,$"In this room  ·  {_project.Items.Count}");
         foreach(var item in _project.Items)
@@ -539,7 +634,7 @@ public partial class Main : Control
 
     private void AddItem(string kind,string label)
     {
-        var dimensions=kind switch {"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
+        var dimensions=kind switch {"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
         var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z };
         if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
         if(kind=="windowwall"){item.OpeningWidth=1.2f;item.OpeningHeight=1.1f;item.SillHeight=.85f;}
