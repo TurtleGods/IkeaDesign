@@ -28,6 +28,9 @@ public partial class Main : Control
     private Node3D _itemRoot = null!;
     private Camera3D _camera = null!;
     private FileDialog _fileDialog = null!;
+    private HttpRequest _imageRequest = null!;
+    private LineEdit? _imageUrlInput;
+    private Uri? _pendingImageUrl;
     private bool _topView;
     private bool _dragging;
     private bool _orbiting;
@@ -97,10 +100,10 @@ public partial class Main : Control
         root.AddChild(header);
         var headerMargin = new MarginContainer(); Pad(headerMargin, 22, 12, 22, 12); header.AddChild(headerMargin);
         var headerRow = new HBoxContainer(); headerRow.AddThemeConstantOverride("separation", 10); headerMargin.AddChild(headerRow);
-        var brand = Text("▥  homeform", 21, true, _green); brand.CustomMinimumSize = new Vector2(205, 0); headerRow.AddChild(brand);
+        var brand = Text("▥  homeform", 21, true, _green); brand.CustomMinimumSize = new Vector2(205, 0); brand.AutowrapMode = TextServer.AutowrapMode.Off; headerRow.AddChild(brand);
         _projectName = new LineEdit { Text = _project.Name, CustomMinimumSize = new Vector2(180, 0) };
         _projectName.TextChanged += _ => MarkDirty(); headerRow.AddChild(_projectName);
-        _status = Text("Local draft", 11, false, _muted); headerRow.AddChild(_status);
+        _status = Text("Local draft", 11, false, _muted); _status.AutowrapMode = TextServer.AutowrapMode.Off; _status.CustomMinimumSize = new Vector2(92, 0); headerRow.AddChild(_status);
         var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }; headerRow.AddChild(spacer);
         headerRow.AddChild(Action("New", NewProject));
         headerRow.AddChild(Action("Open", () => OpenDialog("project-open")));
@@ -117,7 +120,10 @@ public partial class Main : Control
         var toolsRow = new HBoxContainer(); toolsRow.AddThemeConstantOverride("separation", 8); toolsMargin.AddChild(toolsRow);
         toolsRow.AddChild(Action("3D view", () => { _topView = false; UpdateCamera(); }));
         toolsRow.AddChild(Action("Floor plan", () => { _topView = true; UpdateCamera(); }));
-        toolsRow.AddChild(Text("   Drag objects · Right drag to orbit · Scroll to zoom", 11, false, _muted));
+        var hint = Text("Drag objects · Right drag to orbit · Scroll to zoom", 11, false, _muted);
+        hint.AutowrapMode = TextServer.AutowrapMode.Off;
+        hint.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolsRow.AddChild(hint);
         _viewportHost = new SubViewportContainer { Stretch = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         _viewportHost.GuiInput += OnViewportInput;
         center.AddChild(_viewportHost);
@@ -128,6 +134,9 @@ public partial class Main : Control
         _fileDialog = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true };
         _fileDialog.FileSelected += OnFileSelected;
         AddChild(_fileDialog);
+        _imageRequest = new HttpRequest { BodySizeLimit = 20 * 1024 * 1024, MaxRedirects = 5 };
+        _imageRequest.RequestCompleted += OnImageDownload;
+        AddChild(_imageRequest);
     }
 
     private VBoxContainer Sidebar(HBoxContainer parent, int width)
@@ -248,6 +257,8 @@ public partial class Main : Control
             case "wall":
                 Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color);
                 break;
+            case "doorway": BuildOpeningWall(root,item,false); break;
+            case "windowwall": BuildOpeningWall(root,item,true); break;
             case "photo": BuildPhoto(root,item); break;
             case "model": BuildModel(root,item); break;
             default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
@@ -256,6 +267,28 @@ public partial class Main : Control
         var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(Math.Max(w,.1f),Math.Max(h,.1f),Math.Max(d,.1f)) }, Position = new Vector3(0,h/2,0) };
         hit.AddChild(shape);
         if (_selectedId == item.Id) AddSelection(root,item);
+    }
+
+    private void BuildOpeningWall(Node3D root,ItemData item,bool window)
+    {
+        float w=item.Width,d=item.Depth,h=item.Height;
+        float opening=Mathf.Clamp(item.OpeningWidth,.3f,Math.Max(.3f,w-.2f));
+        float bottom=window?Mathf.Clamp(item.SillHeight,.15f,Math.Max(.15f,h-.45f)):0;
+        float openingHeight=Mathf.Clamp(item.OpeningHeight,.3f,Math.Max(.3f,h-bottom-.15f));
+        float side=Math.Max(.01f,(w-opening)/2);
+        Box(root,new Vector3(side,h,d),new Vector3(-(opening+side)/2,h/2,0),item.Color);
+        Box(root,new Vector3(side,h,d),new Vector3((opening+side)/2,h/2,0),item.Color);
+        if(bottom>.001f)Box(root,new Vector3(opening,bottom,d),new Vector3(0,bottom/2,0),item.Color);
+        float top=h-bottom-openingHeight;
+        if(top>.001f)Box(root,new Vector3(opening,top,d),new Vector3(0,h-top/2,0),item.Color);
+        if(window)
+        {
+            var glass=Box(root,new Vector3(opening-.05f,openingHeight-.05f,.018f),new Vector3(0,bottom+openingHeight/2,0),"#a9c6ce");
+            var mat=(StandardMaterial3D)glass.MaterialOverride;
+            mat.AlbedoColor=new Color(.55f,.76f,.83f,.35f);
+            mat.Transparency=BaseMaterial3D.TransparencyEnum.Alpha;
+            Box(root,new Vector3(opening,.04f,d+.025f),new Vector3(0,bottom,0),"#d8d8ce");
+        }
     }
 
     private void BuildPhoto(Node3D root, ItemData item)
@@ -407,7 +440,7 @@ public partial class Main : Control
         var tabs=new HBoxContainer();_left.AddChild(tabs);
         tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
         Section(_left,"Add to room","Place a piece, then set its exact size.");
-        foreach(var (kind,label) in new[]{("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("shelf","Shelf"),("wall","Wall segment"),("light","Ceiling light")})
+        foreach(var (kind,label) in new[]{("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("shelf","Shelf"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("light","Ceiling light")})
             _left.AddChild(Action("+  "+label,()=>AddItem(kind,label)));
         Section(_left,$"In this room  ·  {_project.Items.Count}");
         foreach(var item in _project.Items)
@@ -428,6 +461,12 @@ public partial class Main : Control
         Section(_left,"Import objects","Use local files from any source.");
         _left.AddChild(Action("Import product photo",()=>OpenDialog("photo"),true));
         _left.AddChild(Text("Creates an extruded silhouette when the background is clear; otherwise a textured 3D size proxy. Set its dimensions after import.",11,false,_muted));
+        _left.AddChild(new HSeparator());
+        _left.AddChild(Text("Direct image URL",12,true));
+        _imageUrlInput = new LineEdit { PlaceholderText = "https://…/product.jpg" };
+        _left.AddChild(_imageUrlInput);
+        _left.AddChild(Action("Import image URL",ImportImageUrl));
+        _left.AddChild(Text("Use the image address from IKEA or another site. Product page URLs do not contain the image itself.",10,false,_muted));
         _left.AddChild(new HSeparator());
         _left.AddChild(Action("Import GLB 3D model",()=>OpenDialog("model"),true));
         _left.AddChild(Text("Loads actual geometry and textures from a GLB file.",11,false,_muted));
@@ -461,6 +500,13 @@ public partial class Main : Control
         Number(_right,"X",item.X,-30,30,.05,v=>UpdateItem(item,i=>i.X=(float)v));
         Number(_right,"Z",item.Z,-30,30,.05,v=>UpdateItem(item,i=>i.Z=(float)v));
         Number(_right,"Rotation °",item.Rotation*180/Mathf.Pi,-360,360,5,v=>UpdateItem(item,i=>i.Rotation=(float)v*Mathf.Pi/180));
+        if(item.Kind=="doorway"||item.Kind=="windowwall")
+        {
+            Section(_right,"Opening");
+            Number(_right,"Opening width",item.OpeningWidth,.3,10,.05,v=>UpdateItem(item,i=>i.OpeningWidth=(float)v));
+            Number(_right,"Opening height",item.OpeningHeight,.3,8,.05,v=>UpdateItem(item,i=>i.OpeningHeight=(float)v));
+            if(item.Kind=="windowwall")Number(_right,"Sill height",item.SillHeight,.15,4,.05,v=>UpdateItem(item,i=>i.SillHeight=(float)v));
+        }
         if(item.Kind=="light")
         {
             Section(_right,"Lighting");
@@ -493,9 +539,10 @@ public partial class Main : Control
 
     private void AddItem(string kind,string label)
     {
-        var dimensions=kind switch {"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"wall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
+        var dimensions=kind switch {"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
         var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z };
-        if(kind=="wall")item.Color=_project.Room.WallColor;
+        if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
+        if(kind=="windowwall"){item.OpeningWidth=1.2f;item.OpeningHeight=1.1f;item.SillHeight=.85f;}
         _project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
     }
 
@@ -601,6 +648,40 @@ public partial class Main : Control
             item.Height=Mathf.Clamp(item.Width*image.GetHeight()/Math.Max(1f,image.GetWidth()),.3f,2.5f);
         }
         _project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
+    }
+
+    private void ImportImageUrl()
+    {
+        var input = _imageUrlInput?.Text.Trim();
+        if (!Uri.TryCreate(input,UriKind.Absolute,out var uri) || (uri.Scheme!="https"&&uri.Scheme!="http"))
+        { _status.Text="Enter a direct http(s) image URL.";return; }
+        var error = _imageRequest.Request(uri.ToString());
+        if(error!=Error.Ok){_status.Text="Image download could not start.";return;}
+        _pendingImageUrl=uri;
+        _status.Text="Downloading image…";
+    }
+
+    private void OnImageDownload(long result,long responseCode,string[] headers,byte[] body)
+    {
+        var source=_pendingImageUrl;
+        _pendingImageUrl=null;
+        if(result!=(long)HttpRequest.Result.Success || responseCode<200 || responseCode>=300 || body.Length==0)
+        { _status.Text="Image download failed. Use a direct image address.";return; }
+        var image=new Image();
+        Error error=Error.FileUnrecognized;
+        if(body.Length>=8&&body[0]==137&&body[1]==80&&body[2]==78&&body[3]==71)error=image.LoadPngFromBuffer(body);
+        else if(body.Length>=3&&body[0]==255&&body[1]==216&&body[2]==255)error=image.LoadJpgFromBuffer(body);
+        else if(body.Length>=12&&body[0]==82&&body[1]==73&&body[2]==70&&body[3]==70&&body[8]==87&&body[9]==69&&body[10]==66&&body[11]==80)error=image.LoadWebpFromBuffer(body);
+        if(error!=Error.Ok||image.IsEmpty()) { _status.Text="The URL did not return a PNG, JPEG or WebP image.";return; }
+        var directory=ProjectSettings.GlobalizePath("user://imports");
+        if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="Cannot create image cache.";return;}
+        var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
+        if(image.SavePng(path)!=Error.Ok){_status.Text="Cannot save downloaded image.";return;}
+        ImportAsset(path,"photo");
+        var name=source==null?"Imported image":Path.GetFileNameWithoutExtension(source.AbsolutePath);
+        _project.Items.Last().Name=string.IsNullOrWhiteSpace(name)?"Imported image":Uri.UnescapeDataString(name);
+        ShowObjects();
+        _status.Text="Image imported";
     }
 
     private void SaveProjectWithDialog()

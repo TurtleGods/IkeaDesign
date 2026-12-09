@@ -43,4 +43,7 @@ public sealed class ItemData
     public float Brightness { get; set; } = 2.0f;
     public float LightRange { get; set; } = 5.0f;
     public bool CastShadows { get; set; }
+    public float OpeningWidth { get; set; } = .9f;
+    public float OpeningHeight { get; set; } = 2.1f;
+    public float SillHeight { get; set; } = .85f;
 }

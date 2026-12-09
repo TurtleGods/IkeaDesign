@@ -28,15 +28,21 @@ public partial class Smoke : Node
             Invoke(editor,"ImportAsset",imagePath,"photo");
             var data=GetProject(editor);
             if(data.Items.Count!=5||data.Items.Last().Kind!="photo")throw new Exception("Photo import failed.");
+            var photoId=data.Items.Last().Id;
             var itemNodes=(Dictionary<string,Node3D>)typeof(Main).GetField("_itemNodes",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
-            var photoRoot=itemNodes[data.Items.Last().Id];
+            var photoRoot=itemNodes[photoId];
             if(!photoRoot.GetChildren().OfType<MeshInstance3D>().Any(mesh=>mesh.Mesh is ArrayMesh))throw new Exception("Photo silhouette was not generated.");
+            Invoke(editor,"AddItem","doorway","Door opening");
+            Invoke(editor,"AddItem","windowwall","Window wall");
+            if(data.Items.Count!=7||itemNodes[data.Items.Last().Id].GetChildren().OfType<MeshInstance3D>().Count()<4)
+                throw new Exception("Door/window wall generation failed.");
             var savePath=Path.Combine(folder,"Test.homeform.json");
             Invoke(editor,"SaveProject",savePath);
             if(!System.IO.File.Exists(savePath)||!Directory.Exists(Path.Combine(folder,"Test.homeform_assets")))throw new Exception("Project save failed.");
             Invoke(editor,"LoadProject",savePath);
-            if(GetProject(editor).Items.Count!=5||!System.IO.File.Exists(GetProject(editor).Items.Last().AssetPath))throw new Exception("Project reload failed.");
-            GD.Print("Homeform smoke passed: photo extrusion, save, reopen, asset copy, default light.");
+            var reopened=GetProject(editor);
+            if(reopened.Items.Count!=7||!System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
+            GD.Print("Homeform smoke passed: photo extrusion, door/window openings, save, reopen, asset copy, default light.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
