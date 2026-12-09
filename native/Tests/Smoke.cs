@@ -16,6 +16,8 @@ public partial class Smoke : Node
         {
             var scene = GD.Load<PackedScene>("res://Main.tscn");
             var editor = scene.Instantiate<Main>();
+            typeof(Main).GetField("_project",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,new HomeProject());
+            typeof(Main).GetField("_topView",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,false);
             AddChild(editor);
             var folder = Path.GetFullPath(ProjectSettings.GlobalizePath("res://../.tools/smoke"));
             Directory.CreateDirectory(folder);
@@ -79,7 +81,16 @@ public partial class Smoke : Node
             if(reopened.Items.Count!=12||reopened.Room.Openings.Count!=2||
                 Math.Abs(reopened.Items.First(x=>x.Id==ceiling.Id).Y-reopened.Room.Height)>.001f||
                 !System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
-            GD.Print("Homeform smoke passed: concave photo extrusion, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light.");
+            Invoke(editor,"AddItem","catalogsofa","Catalog sofa 204 cm");
+            var catalogSofa = reopened.Items.Last();
+            if(catalogSofa.Kind!="catalogsofa" || Math.Abs(catalogSofa.Width-2.04f)>.001f ||
+                Math.Abs(catalogSofa.Depth-.89f)>.001f || Math.Abs(catalogSofa.Height-.78f)>.001f ||
+                itemNodes[catalogSofa.Id].GetChild<Node3D>(0).GetChildCount()<12)
+                throw new Exception("Catalog sofa creation failed.");
+            Invoke(editor,"SaveProject",savePath);
+            Invoke(editor,"LoadProject",savePath);
+            if(GetProject(editor).Items.Last().Kind!="catalogsofa")throw new Exception("Catalog sofa reload failed.");
+            GD.Print("Homeform smoke passed: concave photo extrusion, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
