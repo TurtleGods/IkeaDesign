@@ -9,6 +9,11 @@ $files = @(
     Get-Item -LiteralPath (Join-Path $releaseDirectory 'Homeform-Windows.pck')
 ) + @(Get-ChildItem -LiteralPath $runtimeDirectory -File -Recurse | Where-Object { $_.Extension -ne '.TMP' })
 
+$aiDirectory = Join-Path $releaseDirectory 'ai'
+if (Test-Path -LiteralPath $aiDirectory) {
+    $files += @(Get-ChildItem -LiteralPath $aiDirectory -File -Recurse)
+}
+
 if (Test-Path -LiteralPath $archivePath) {
     Remove-Item -LiteralPath $archivePath -Force
 }

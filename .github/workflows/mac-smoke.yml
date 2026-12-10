@@ -26,6 +26,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - name: Download Godot .NET editor
         shell: bash
         run: |
@@ -78,6 +81,26 @@ jobs:
           unzip -j -q godot-templates.tpz \
             templates/macos.zip templates/icudt_godot.dat templates/version.txt \
             -d "$template_dir"
+      - name: Publish bundled AI generator
+        if: matrix.arch == 'Apple Silicon'
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=2c9445c1027be1fe34244089f4c2719258113950
+          git init .tools/modelado
+          git -C .tools/modelado remote add origin https://github.com/alegauss/modelado.git
+          git -C .tools/modelado fetch --depth 1 origin "$revision"
+          git -C .tools/modelado checkout --detach FETCH_HEAD
+          test "$(git -C .tools/modelado rev-parse HEAD)" = "$revision"
+          for rid in osx-arm64 osx-x64; do
+            dotnet publish .tools/modelado/tools/Modelado.Cli/Modelado.Cli.csproj \
+              -c Release -r "$rid" --self-contained true \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
+              -o ".tools/modelado-publish/$rid"
+            if [ "$rid" = osx-arm64 ]; then
+              ".tools/modelado-publish/$rid/modelado-cli" --help > /dev/null
+            fi
+          done
       - name: Export and launch macOS app
         shell: bash
         run: |
@@ -85,6 +108,19 @@ jobs:
           mkdir -p release mac-package
           "$GODOT" --headless --path native --export-release macOS "$PWD/release/Homeform-macOS.zip"
           unzip -q release/Homeform-macOS.zip -d mac-package
+          if [ "${{ matrix.arch }}" = 'Apple Silicon' ]; then
+            app_dir="$(find mac-package -maxdepth 1 -name '*.app' -type d -print -quit)"
+            test -n "$app_dir"
+            for rid in osx-arm64 osx-x64; do
+              mkdir -p "$app_dir/Contents/Resources/ai/$rid"
+              cp ".tools/modelado-publish/$rid/modelado-cli" "$app_dir/Contents/Resources/ai/$rid/modelado-cli"
+              cp .tools/modelado/LICENSE "$app_dir/Contents/Resources/ai/$rid/MODELADO-LICENSE.txt"
+              chmod +x "$app_dir/Contents/Resources/ai/$rid/modelado-cli"
+            done
+            "$app_dir/Contents/Resources/ai/osx-arm64/modelado-cli" --help > /dev/null
+            rm release/Homeform-macOS.zip
+            (cd mac-package && zip -qry "$GITHUB_WORKSPACE/release/Homeform-macOS.zip" .)
+          fi
           app="$(find mac-package -path '*/Contents/MacOS/*' -type f -print -quit)"
           test -n "$app"
           chmod +x "$app"

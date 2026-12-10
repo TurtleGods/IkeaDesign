@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - name: Download Godot .NET editor and export templates
         shell: pwsh
         run: |
@@ -56,6 +59,23 @@ jobs:
           & $env:GODOT --headless --path native 'res://Tests/ProductPageImport.tscn' --quit-after 1800
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT --headless --path native 'res://Tests/AiIntegration.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish bundled AI generator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $revision = '2c9445c1027be1fe34244089f4c2719258113950'
+          git init .tools/modelado
+          git -C .tools/modelado remote add origin https://github.com/alegauss/modelado.git
+          git -C .tools/modelado fetch --depth 1 origin $revision
+          git -C .tools/modelado checkout --detach FETCH_HEAD
+          if ((git -C .tools/modelado rev-parse HEAD) -ne $revision) { throw 'Unexpected Modelado revision.' }
+          dotnet publish .tools/modelado/tools/Modelado.Cli/Modelado.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o .tools/modelado-publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path release/ai -Force | Out-Null
+          Copy-Item .tools/modelado-publish/modelado-cli.exe release/ai/modelado-cli.exe
+          Copy-Item .tools/modelado/LICENSE release/ai/MODELADO-LICENSE.txt
+          & ./release/ai/modelado-cli.exe --help | Select-Object -First 1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export and launch Windows app
         shell: pwsh

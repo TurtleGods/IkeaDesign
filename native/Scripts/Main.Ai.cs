@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -26,6 +27,26 @@ public partial class Main
             var path = File.ReadAllText(AiCliSettingPath).Trim();
             if (File.Exists(path)) _aiCliPath = path;
         }
+        _aiCliPath ??= BundledAiCliPath();
+    }
+
+    private static string? BundledAiCliPath()
+    {
+        var executable = OS.GetExecutablePath();
+        var directory = Path.GetDirectoryName(executable);
+        if (directory == null) return null;
+        string candidate;
+        if (OperatingSystem.IsWindows())
+        {
+            candidate = Path.Combine(directory, "ai", "modelado-cli.exe");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            var architecture = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
+            candidate = Path.GetFullPath(Path.Combine(directory, "..", "Resources", "ai", architecture, "modelado-cli"));
+        }
+        else return null;
+        return File.Exists(candidate) ? candidate : null;
     }
 
     private void ChooseAiCli(string path)

@@ -24,7 +24,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 
 ## Optional local AI reconstruction
 
-To generate a full 3D mesh from a selected photo, install or build the third-party [Modelado CLI](https://github.com/alegauss/modelado) and select its executable or `.dll` on the **Import** tab. Select a photo object, then choose **Generate full 3D with local AI** in its details. Homeform imports the generated GLB in place, keeping the object's dimensions and position; undo restores the photo proxy. The regular home editor and photo proxy work without Modelado or Godot installed.
+The Windows and macOS CI packages include a self-contained copy of the third-party [Modelado CLI](https://github.com/alegauss/modelado). Select a photo object, then choose **Generate full 3D with local AI** in its details. Homeform imports the generated GLB in place, keeping the object's dimensions and position; undo restores the photo proxy. To use a different Modelado build or run from source, choose its executable or `.dll` on the **Import** tab. The regular home editor and photo proxy work without the AI generator or Godot installed.
 
 Modelado's `object` command uses TripoSR and downloads roughly 1.9 GB of model files on first use. Homeform asks before starting it. On Windows, Modelado can use a discrete DirectML GPU; its macOS CLI currently uses the CPU. The RX480 has not been tested here. The integration was developed against [Modelado revision `2c9445c`](https://github.com/alegauss/modelado/commit/2c9445c1027be1fe34244089f4c2719258113950). A single view still cannot prove the true shape of hidden surfaces, so inspect the result before using it for precise work.
 
@@ -46,7 +46,7 @@ dotnet build native/Homeform.csproj
 
 ## Packaged builds
 
-The `release` directory contains a Windows build and a Universal 2 macOS ZIP. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A packaged build does **not** require the Godot editor or a separate .NET install.
+The `release` directory may contain local builds; the CI artifacts are the current installable packages. The Windows executable needs `Homeform-Windows.pck`, `data_Homeform_windows_x86_64`, and `ai` beside it; keep those together when copying the app. A CI packaged build does **not** require the Godot editor or a separate .NET install. First use of the AI generator still downloads its model weights after confirmation.
 
 For a downloadable Windows build, open the [Windows package workflow](.github/workflows/windows-package.yml), choose a successful run and download its `Homeform-Windows-x86_64` artifact. The workflow builds, launches and packages the app on a clean Windows runner. After exporting the Windows preset locally into `release`, run `./package-windows.ps1` to rebuild the ZIP without Godot's temporary export files.
 
