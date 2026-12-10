@@ -67,7 +67,7 @@ public partial class Main
         var item = _project.Items.FirstOrDefault(candidate => candidate.Id == itemId && candidate.Kind == "photo");
         if (item == null || !File.Exists(item.AssetPath)) { _status.Text = "The selected photo is unavailable."; return; }
         _pendingAiItemId = itemId;
-        _aiConfirmation.PopupCentered(new Vector2I(570, 250));
+        _aiConfirmation.PopupCentered(new Vector2I(460, 150));
     }
 
     private void StartAiGeneration()
@@ -156,6 +156,10 @@ public partial class Main
         return line.Length <= 180 ? line : line[..180];
     }
 
-    public override void _Process(double delta) => ProcessAiResults();
+    public override void _Process(double delta)
+    {
+        ProcessAiResults();
+        RefreshStatusTone();
+    }
 
 }

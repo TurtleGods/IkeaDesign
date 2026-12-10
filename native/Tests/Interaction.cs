@@ -26,7 +26,8 @@ public partial class Interaction : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if(Field<string>(editor,"_selectedId")!=item.Id)throw new Exception("Mouse click did not select the sofa.");
             float initialX=item.X,initialZ=item.Z;
-            var destination = screen+new Vector2(60,25);
+            // Drag away from the room center so this sofa cannot overlap the catalog sofa picked next.
+            var destination = screen+new Vector2(-60,25);
             GetViewport().PushInput(new InputEventMouseMotion { Position=destination,GlobalPosition=destination,Relative=destination-screen,ButtonMask=MouseButtonMask.Left },true);
             GetViewport().PushInput(new InputEventMouseButton { Position=destination,GlobalPosition=destination,ButtonIndex=MouseButton.Left,Pressed=false },true);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

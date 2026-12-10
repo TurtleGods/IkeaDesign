@@ -46,7 +46,7 @@ public partial class History : Node
             var sofa=Project().Items.Single();
             float originalWidth=sofa.Width;
             var right=Field<VBoxContainer>(editor,"_right");
-            var widthField=right.GetChildren().OfType<SpinBox>().First();
+            var widthField=right.FindChildren("*","SpinBox",true,false).OfType<SpinBox>().First();
             int before=Steps();
             widthField.Value=1.20;
             widthField.Value=1.40;

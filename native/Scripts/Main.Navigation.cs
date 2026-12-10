@@ -41,6 +41,7 @@ public partial class Main
     private void UpdateNavigationHint()
     {
         _walkButton.Text=_walkMode ? "Exit walk" : "Walk";
+        UpdateViewButtons();
         _navigationHint.Text=_placingPerson ? "Click a clear floor area to place a 170 cm person · Esc cancels"
             : _walkMode ? "WASD / arrows to walk · Click floor to move · Right drag to look · Esc exits"
             : "Left drag objects · Middle drag to pan · Right drag to orbit · Scroll to zoom";

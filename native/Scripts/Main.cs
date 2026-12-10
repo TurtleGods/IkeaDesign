@@ -13,11 +13,6 @@ public partial class Main : Control
 	private string? _selectedId;
 	private string _pendingImport = "";
 	private readonly Dictionary<string, Node3D> _itemNodes = new();
-	private readonly Color _ink = new("#26312d");
-	private readonly Color _muted = new("#84938a");
-	private readonly Color _green = new("#386d5d");
-	private readonly Color _paper = new("#ffffff");
-	private readonly Color _line = new("#e1e7e0");
 	private VBoxContainer _left = null!;
 	private VBoxContainer _right = null!;
 	private Label _status = null!;
@@ -57,139 +52,6 @@ public partial class Main : Control
 		ResetHistory();
 		SetProcess(true);
 		GD.Print($"Homeform ready: {_project.Room.Width} x {_project.Room.Depth} m, {_project.Items.Count} objects");
-	}
-
-	private static StyleBoxFlat Style(Color background, int radius = 0, Color? border = null)
-	{
-		var box = new StyleBoxFlat { BgColor = background };
-		box.SetCornerRadiusAll(radius);
-		if (border.HasValue) { box.BorderColor = border.Value; box.SetBorderWidthAll(1); }
-		return box;
-	}
-
-	private Label Text(string content, int size = 13, bool bold = false, Color? color = null)
-	{
-		var label = new Label { Text = content, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-		label.AddThemeColorOverride("font_color", color ?? _ink);
-		label.AddThemeFontSizeOverride("font_size", size);
-		if (bold) label.AddThemeColorOverride("font_shadow_color", new Color(0,0,0,0));
-		return label;
-	}
-
-	private Button Action(string text, Action callback, bool primary = false, bool draggablePerson = false)
-	{
-		Button button = draggablePerson ? new PersonPlacementButton() : new Button();
-		button.Text=text;
-		button.CustomMinimumSize=new Vector2(0,37);
-		button.AddThemeStyleboxOverride("normal", Style(primary ? _green : _paper, 7, primary ? null : _line));
-		button.AddThemeStyleboxOverride("hover", Style(primary ? new Color("#2f5e50") : new Color("#f1f6f1"), 7, primary ? null : new Color("#b5d1bc")));
-		button.AddThemeStyleboxOverride("pressed", Style(new Color("#dceadf"), 7));
-		button.AddThemeColorOverride("font_color", primary ? Colors.White : _ink);
-		button.AddThemeColorOverride("font_hover_color", primary ? Colors.White : _green);
-		button.Pressed += () => { BreakUndoMerge(); callback(); };
-		return button;
-	}
-
-	private static void Pad(Control control, int left = 18, int top = 14, int right = 18, int bottom = 14)
-	{
-		control.AddThemeConstantOverride("margin_left", left);
-		control.AddThemeConstantOverride("margin_top", top);
-		control.AddThemeConstantOverride("margin_right", right);
-		control.AddThemeConstantOverride("margin_bottom", bottom);
-	}
-
-	private void BuildUi()
-	{
-		var root = new VBoxContainer();
-		root.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		root.AddThemeConstantOverride("separation", 0);
-		AddChild(root);
-
-		var header = new PanelContainer { CustomMinimumSize = new Vector2(0, 67) };
-		header.AddThemeStyleboxOverride("panel", Style(_paper));
-		root.AddChild(header);
-		var headerMargin = new MarginContainer(); Pad(headerMargin, 22, 12, 22, 12); header.AddChild(headerMargin);
-		var headerRow = new HBoxContainer(); headerRow.AddThemeConstantOverride("separation", 10); headerMargin.AddChild(headerRow);
-		var brand = Text("▥  homeform", 21, true, _green); brand.CustomMinimumSize = new Vector2(205, 0); brand.AutowrapMode = TextServer.AutowrapMode.Off; headerRow.AddChild(brand);
-		_projectName = new LineEdit { Text = _project.Name, CustomMinimumSize = new Vector2(180, 0) };
-		TrackHistoryControl(_projectName);
-		_projectName.TextChanged += value => RunHistoryEdit("project-name",()=>{_project.Name=value;MarkDirty();}); headerRow.AddChild(_projectName);
-		_status = Text("Local draft", 11, false, _muted); _status.AutowrapMode = TextServer.AutowrapMode.Off; _status.CustomMinimumSize = new Vector2(92, 0); headerRow.AddChild(_status);
-		var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }; headerRow.AddChild(spacer);
-		headerRow.AddChild(Action("New blank", NewBlankProject));
-		headerRow.AddChild(Action("B9 example", NewProject));
-		headerRow.AddChild(Action("Open", () => OpenDialog("project-open")));
-		_undoButton=Action("Undo",Undo);
-		headerRow.AddChild(_undoButton);
-		headerRow.AddChild(Action("Save project", () => SaveProjectWithDialog(), true));
-
-		var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-		body.AddThemeConstantOverride("separation", 0); root.AddChild(body);
-		_left = Sidebar(body, 294);
-		var center = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-		center.AddThemeConstantOverride("separation", 0); body.AddChild(center);
-		var tools = new PanelContainer { CustomMinimumSize = new Vector2(0, 55) };
-		tools.AddThemeStyleboxOverride("panel", Style(new Color("#edf0ec"))); center.AddChild(tools);
-		var toolsMargin = new MarginContainer(); Pad(toolsMargin, 16, 8, 16, 8); tools.AddChild(toolsMargin);
-		var toolsStack = new VBoxContainer(); toolsMargin.AddChild(toolsStack);
-		var toolsRow = new HBoxContainer(); toolsRow.AddThemeConstantOverride("separation", 8); toolsStack.AddChild(toolsRow);
-		toolsRow.AddChild(Action("3D view", () => SetView(false)));
-		toolsRow.AddChild(Action("Floor plan", () => SetView(true)));
-		toolsRow.AddChild(Action("Place person", () => BeginPlacePerson(),draggablePerson:true));
-		_walkButton=Action("Walk",ToggleWalk);
-		toolsRow.AddChild(_walkButton);
-		var lighting = new CheckBox
-		{
-			Text = "Room lights",
-			ButtonPressed = false,
-			TooltipText = "Toggle room fixtures. Soft editor lighting keeps furniture details visible when fixtures are off."
-		};
-		lighting.AddThemeColorOverride("font_color", _ink);
-		lighting.Toggled += enabled =>
-		{
-			_roomLightsEnabled = enabled;
-			RebuildItems();
-		};
-		toolsRow.AddChild(lighting);
-		_navigationHint=Text("",11,false,_muted);
-		toolsStack.AddChild(_navigationHint);
-		UpdateNavigationHint();
-		_viewportHost = new SubViewportContainer { Stretch = true, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-		_viewportHost.FocusExited += () => { _movementKeys.Clear(); _walkPath.Clear(); };
-		center.AddChild(_viewportHost);
-		_viewport = new SubViewport { Size = new Vector2I(800, 600) };
-		_viewportHost.AddChild(_viewport);
-		var inputSurface=new SceneInputSurface { CanPlacePerson=CanPlacePersonAt,PlacePerson=point=>PlacePersonAt(point,false) };
-		inputSurface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		inputSurface.GuiInput += OnViewportInput;
-		_viewportHost.AddChild(inputSurface);
-		_right = Sidebar(body, 276);
-
-		_fileDialog = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true };
-		_fileDialog.FileSelected += OnFileSelected;
-		AddChild(_fileDialog);
-		_aiConfirmation = new ConfirmationDialog
-		{
-			Title = "Generate a local AI 3D model",
-			DialogText = "Modelado may download about 1.9 GB of model files on first use. Generation runs on this computer. Continue?"
-		};
-		_aiConfirmation.Confirmed += StartAiGeneration;
-		AddChild(_aiConfirmation);
-		_imageRequest = new HttpRequest { BodySizeLimit = 20 * 1024 * 1024, MaxRedirects = 5 };
-		_imageRequest.RequestCompleted += OnImageDownload;
-		AddChild(_imageRequest);
-	}
-
-	private VBoxContainer Sidebar(HBoxContainer parent, int width)
-	{
-		var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0), SizeFlagsVertical = SizeFlags.ExpandFill };
-		panel.AddThemeStyleboxOverride("panel", Style(_paper, 0, _line)); parent.AddChild(panel);
-		var margin = new MarginContainer(); Pad(margin, 20, 26, 20, 18); panel.AddChild(margin);
-		var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-		margin.AddChild(scroll);
-		var stack = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-		stack.AddThemeConstantOverride("separation", 9); scroll.AddChild(stack);
-		return stack;
 	}
 
 	private void BuildWorld()
@@ -716,231 +578,12 @@ public partial class Main : Control
 		root.AddChild(outline);
 	}
 
-	private void Section(VBoxContainer parent, string title, string? description = null)
-	{
-		parent.AddChild(Text(title, 18, true));
-		if (description != null) parent.AddChild(Text(description, 11, false, _muted));
-		parent.AddChild(new HSeparator());
-	}
-
-	private void ShowRoomControls()
-	{
-		_leftSection="room";
-		Clear(_left);
-		_left.AddChild(Text("DESIGN SPACE", 10, true, _green));
-		_left.AddChild(Text("Shape your space.", 23, true));
-		_left.AddChild(Text("Build to scale, then make it yours.", 11, false, _muted));
-		var tabs = new HBoxContainer(); _left.AddChild(tabs);
-		tabs.AddChild(Action("Room", ShowRoomControls)); tabs.AddChild(Action("Objects", ShowObjects)); tabs.AddChild(Action("Import", ShowImport));
-		Section(_left,"Room dimensions", "Enter measurements in meters.");
-		var r = _project.Room;
-		if (!r.UseDefaultShell)
-		{
-			Number(_left,"Ceiling height (m)",r.Height,1.8,8,.01,v=>
-			{
-				foreach (var item in _project.Items.Where(i=>i.Kind is "wall" or "windowwall" or "doorway" or "slidingdoor" or "column"))
-					if (Mathf.IsEqualApprox(item.Height,r.Height)) item.Height=(float)v;
-				r.Height=(float)v;
-				RebuildRoom(); RebuildItems(); ShowInspector(); UpdateCamera(); MarkDirty();
-			});
-			_left.AddChild(Text("Select walls, windows, columns and floors to edit their dimensions. All measurements use meters.",12,false,_muted));
-			Section(_left,"Plan notes");
-			foreach (var note in _project.Notes ?? new List<string>()) _left.AddChild(Text(note,11,false,_muted));
-			ShowInspector();
-			return;
-		}
-		Number(_left,"Width",r.Width,1,30,.1,v=>{r.Width=(float)v;RebuildRoom();UpdateCamera();MarkDirty();});
-		Number(_left,"Depth",r.Depth,1,30,.1,v=>{r.Depth=(float)v;RebuildRoom();UpdateCamera();MarkDirty();});
-		Number(_left,"Ceiling height",r.Height,1.8,8,.1,v=>{r.Height=(float)v;RebuildRoom();UpdateCamera();MarkDirty();});
-		Section(_left,"Finishes");
-		ColorField(_left,"Floor",r.FloorColor,c=>{r.FloorColor=c;RebuildRoom();MarkDirty();});
-		ColorField(_left,"Walls",r.WallColor,c=>{r.WallColor=c;RebuildRoom();MarkDirty();});
-		ColorField(_left,"Ceiling",r.CeilingColor,c=>{r.CeilingColor=c;RebuildRoom();MarkDirty();});
-		var ceiling = new CheckBox { Text = "Show ceiling", ButtonPressed = r.ShowCeiling };
-		ceiling.Toggled += value => { r.ShowCeiling=value;RebuildRoom();MarkDirty(); };
-		_left.AddChild(ceiling);
-		_left.AddChild(Text("Ceiling is hidden by default to keep the room visible.",10,false,_muted));
-		Section(_left,"Exterior wall openings","Set the position and size in meters. Back and left walls stay visible in the 3D editor.");
-		_left.AddChild(Action("+ Back wall door",()=>AddRoomOpening("Back",false)));
-		_left.AddChild(Action("+ Back wall window",()=>AddRoomOpening("Back",true)));
-		_left.AddChild(Action("+ Left wall door",()=>AddRoomOpening("Left",false)));
-		_left.AddChild(Action("+ Left wall window",()=>AddRoomOpening("Left",true)));
-		foreach(var opening in r.Openings ?? new List<RoomOpeningData>())
-		{
-			var current=opening;
-			Section(_left,$"{current.Wall} wall {(current.IsWindow ? "window" : "door")}");
-			Number(_left,"Offset from wall center",current.Center,-15,15,.05,v=>{current.Center=(float)v;RebuildRoom();MarkDirty();});
-			Number(_left,"Opening width",current.Width,.3,15,.05,v=>{current.Width=(float)v;RebuildRoom();MarkDirty();});
-			Number(_left,"Opening height",current.Height,.3,8,.05,v=>{current.Height=(float)v;RebuildRoom();MarkDirty();});
-			if(current.IsWindow)Number(_left,"Sill height",current.SillHeight,.1,7,.05,v=>{current.SillHeight=(float)v;RebuildRoom();MarkDirty();});
-			_left.AddChild(Action("Remove opening",()=>{r.Openings?.Remove(current);RebuildRoom();ShowRoomControls();MarkDirty();}));
-		}
-		ShowInspector();
-	}
-
 	private void AddRoomOpening(string wall,bool isWindow)
 	{
 		_project.Room.Openings ??= new List<RoomOpeningData>();
 		_project.Room.Openings.Add(new RoomOpeningData { Wall=wall, IsWindow=isWindow,
 			Height=isWindow?1.1f:2.1f, Width=isWindow?1.2f:.9f });
 		RebuildRoom();ShowRoomControls();MarkDirty();
-	}
-
-	private void ShowObjects()
-	{
-		_leftSection="objects";
-		Clear(_left);
-		_left.AddChild(Text("DESIGN SPACE",10,true,_green));
-		_left.AddChild(Text("Objects & furniture",23,true));
-		var tabs=new HBoxContainer();_left.AddChild(tabs);
-		tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
-		Section(_left,"My model library","Select an object and save it here for one-click reuse in other projects.");
-		var savedModels=Directory.Exists(ModelLibraryDirectory)
-			? Directory.EnumerateFiles(ModelLibraryDirectory,"*.glb").OrderBy(Path.GetFileName).ToArray()
-			: Array.Empty<string>();
-		if(savedModels.Length==0)_left.AddChild(Text("No saved models yet.",11,false,_muted));
-		foreach(var path in savedModels)
-		{
-			var modelPath=path;
-			_left.AddChild(Action("+  "+LibraryDisplayName(path),()=>ImportLibraryModel(modelPath)));
-		}
-		Section(_left,"Add to room","Place a piece, then set its exact size.");
-		_left.AddChild(Action("+  Catalog sofa 204 cm",()=>AddItem("catalogsofa","Catalog sofa 204 cm"),true));
-		_left.AddChild(Action("+  Person 170 cm",()=>BeginPlacePerson(),draggablePerson:true));
-		foreach(var (kind,label) in new[]{("floorzone","Floor area"),("ceilingpanel","Ceiling panel"),("wall","Wall segment"),("doorway","Door opening"),("windowwall","Window wall"),("sofa","Sofa"),("table","Table"),("chair","Chair"),("bed","Bed"),("cabinet","Kitchen cabinet"),("sink","Kitchen sink"),("cooktop","Cooktop"),("fridge","Refrigerator"),("shelf","Shelf"),("light","Ceiling light")})
-			_left.AddChild(Action("+  "+label,()=>AddItem(kind,label)));
-		Section(_left,$"In this room  ·  {_project.Items.Count}");
-		foreach(var item in _project.Items)
-		{
-			var current=item;
-			_left.AddChild(Action(current.Name,()=>SelectItem(current.Id)));
-		}
-		ShowInspector();
-	}
-
-	private void ShowImport()
-	{
-		_leftSection="import";
-		Clear(_left);
-		_left.AddChild(Text("DESIGN SPACE",10,true,_green));
-		_left.AddChild(Text("Bring your own",23,true));
-		var tabs=new HBoxContainer();_left.AddChild(tabs);
-		tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
-		Section(_left,"Import objects","Use local files from any source.");
-		_left.AddChild(Action("Import product photo",()=>OpenDialog("photo"),true));
-		_left.AddChild(Text("Creates an extruded silhouette when the background is clear; otherwise a textured 3D size proxy. Edit its dimensions after import.",11,false,_muted));
-		_left.AddChild(new HSeparator());
-		_left.AddChild(Text("Product page or image URL",12,true));
-		_imageUrlInput = new LineEdit { PlaceholderText = "https://…/product" };
-		_left.AddChild(_imageUrlInput);
-		_left.AddChild(Action("Import from URL",ImportImageUrl));
-		_left.AddChild(Text("Paste a product page or a direct PNG, JPEG or WebP address. When available, product measurements set the object's starting size.",10,false,_muted));
-		_left.AddChild(new HSeparator());
-		_left.AddChild(Action("Import GLB 3D model",()=>OpenDialog("model"),true));
-		_left.AddChild(Text("Loads actual geometry and textures from a GLB file.",11,false,_muted));
-		_left.AddChild(new HSeparator());
-		Section(_left,"Local AI 3D reconstruction");
-		_left.AddChild(Action("Choose Modelado CLI",()=>OpenDialog("ai-cli")));
-		_left.AddChild(Action("Get Modelado CLI",()=>OS.ShellOpen("https://github.com/alegauss/modelado")));
-		_left.AddChild(Text(_aiCliPath == null ? "No generator selected." : "Selected: " + Path.GetFileName(_aiCliPath),11,false,_muted));
-		_left.AddChild(Text("After importing a photo, select it and generate a full GLB model from its details. Windows uses DirectML on a suitable GPU; Mac uses the CPU.",10,false,_muted));
-		_left.AddChild(new HSeparator());
-		_left.AddChild(Text("A single photo cannot reveal hidden surfaces or exact measurements. The photo proxy is editable, but is not a fully reconstructed mesh.",11,false,_muted));
-	}
-
-	private void ShowInspector()
-	{
-		Clear(_right);
-		_right.AddChild(Text("DETAILS",10,true,_green));
-		var item=_project.Items.FirstOrDefault(x=>x.Id==_selectedId);
-		if(item==null)
-		{
-			_right.AddChild(Text("Nothing selected",20,true));
-			_right.AddChild(new HSeparator());
-			_right.AddChild(Text("Select an object to adjust its size, position and finish.",12,false,_muted));
-			return;
-		}
-		_right.AddChild(Text(item.Name,20,true));
-		_right.AddChild(Text(item.Kind.ToUpperInvariant(),10,true,_green));
-		if(item.Kind=="person")
-		{
-			_right.AddChild(Action("Enter eye-level view",()=>EnterWalk(item),true));
-			_right.AddChild(Text("Default height 1.70 m. Eye level is 93% of body height. Place on clear floor before entering.",11,false,_muted));
-		}
-		_right.AddChild(new HSeparator());
-		var name = new LineEdit { Text=item.Name };
-		TrackHistoryControl(name);
-		name.TextChanged += value=>RunHistoryEdit("name:"+item.Id,()=>{item.Name=value;_right.GetChild<Label>(1).Text=value;MarkDirty();});
-		_right.AddChild(Text("Name",11,false,_muted));_right.AddChild(name);
-		Section(_right,"Size");
-		Number(_right,"Width",item.Width,.1,20,.05,v=>UpdateItem(item,i=>i.Width=(float)v));
-		Number(_right,"Depth",item.Depth,.04,20,.05,v=>UpdateItem(item,i=>i.Depth=(float)v));
-		Number(_right,item.Kind is "floorzone" or "ceilingpanel" ? "Thickness" : "Height",item.Height,.02,8,.05,v=>UpdateItem(item,i=>i.Height=(float)v));
-		Section(_right,"Position");
-		Number(_right,"X",item.X,-30,30,.05,v=>UpdateItem(item,i=>i.X=(float)v));
-		Number(_right,"Elevation (Y)",item.Y,-2,8,.05,v=>UpdateItem(item,i=>i.Y=(float)v));
-		Number(_right,"Z",item.Z,-30,30,.05,v=>UpdateItem(item,i=>i.Z=(float)v));
-		Number(_right,"Rotation °",item.Rotation*180/Mathf.Pi,-360,360,5,v=>UpdateItem(item,i=>i.Rotation=(float)v*Mathf.Pi/180));
-		if(item.Kind is "doorway" or "windowwall" or "slidingdoor")
-		{
-			Section(_right,"Opening");
-			Number(_right,"Opening width",item.OpeningWidth,.3,10,.05,v=>UpdateItem(item,i=>i.OpeningWidth=(float)v));
-			Number(_right,"Opening height",item.OpeningHeight,.3,8,.05,v=>UpdateItem(item,i=>i.OpeningHeight=(float)v));
-			if(item.Kind=="slidingdoor")
-			{
-				_right.AddChild(Text("Slide left / right · 0% is closed",11,false,_muted));
-				var slide=new HSlider { MinValue=-100,MaxValue=100,Step=5,Value=item.SlideAmount*100,CustomMinimumSize=new Vector2(0,30) };
-				TrackHistoryControl(slide);
-				slide.DragStarted+=BreakUndoMerge;
-				slide.DragEnded+=_=>BreakUndoMerge();
-				slide.ValueChanged+=v=>RunHistoryEdit("slide:"+item.Id,()=>UpdateItem(item,i=>i.SlideAmount=(float)v/100));
-				_right.AddChild(slide);
-			}
-			if(item.Kind=="windowwall")
-			{
-				Number(_right,"Sill height",item.SillHeight,.15,4,.05,v=>UpdateItem(item,i=>i.SillHeight=(float)v));
-				Number(_right,"Fixed lower glass height",item.FixedGlassHeight,0,4,.01,v=>UpdateItem(item,i=>i.FixedGlassHeight=(float)v));
-			}
-		}
-		if(item.Kind=="light")
-		{
-			Section(_right,"Lighting");
-			Number(_right,"Brightness",item.Brightness,0,10,.1,v=>UpdateItem(item,i=>i.Brightness=(float)v));
-			Number(_right,"Range (m)",item.LightRange,.5,20,.25,v=>UpdateItem(item,i=>i.LightRange=(float)v));
-			ColorField(_right,"Light color",item.Color,c=>UpdateItem(item,i=>i.Color=c));
-			var shadows = new CheckBox { Text = "Cast shadows", ButtonPressed = item.CastShadows };
-			shadows.Toggled += value=>UpdateItem(item,i=>i.CastShadows=value);
-			_right.AddChild(shadows);
-			_right.AddChild(Text("Shadows use more GPU time; leave off for faster editing.",10,false,_muted));
-		}
-		else if(item.Kind!="photo"&&item.Kind!="model") ColorField(_right,"Finish",item.Color,c=>UpdateItem(item,i=>i.Color=c));
-		if(item.Kind=="photo")
-		{
-			_right.AddChild(Action("Generate full 3D with local AI",()=>ConfirmAiGeneration(item.Id)));
-			_right.AddChild(Text("Requires the optional Modelado CLI. The generated GLB keeps this object's dimensions and position.",10,false,_muted));
-		}
-		_right.AddChild(Action("Save to My Library",()=>SaveSelectedToLibrary(item.Id),true));
-		_right.AddChild(Action("Export object as GLB",()=>{_pendingExportId=item.Id;OpenDialog("model-export");}));
-		_right.AddChild(Action("Remove object",()=>{_project.Items.Remove(item);_selectedId=null;RebuildItems();ShowObjects();MarkDirty();}));
-	}
-
-	private void Number(VBoxContainer parent,string title,double value,double min,double max,double step,Action<double> changed)
-	{
-		parent.AddChild(Text(title,11,false,_muted));
-		var input=new SpinBox { MinValue=min,MaxValue=max,Step=Math.Min(step,.01),CustomArrowStep=step,Value=value,CustomMinimumSize=new Vector2(0,34) };
-		TrackHistoryControl(input);
-		TrackHistoryControl(input.GetLineEdit());
-		input.ValueChanged += v=>RunHistoryEdit("number:"+input.GetInstanceId(),()=>changed(v));parent.AddChild(input);
-	}
-
-	private void ColorField(VBoxContainer parent,string title,string value,Action<string> changed)
-	{
-		var row=new HBoxContainer();parent.AddChild(row);
-		var label=Text(title,12);label.SizeFlagsHorizontal=SizeFlags.ExpandFill;row.AddChild(label);
-		var picker=new ColorPickerButton { Color=new Color(value),CustomMinimumSize=new Vector2(42,27) };
-		TrackHistoryControl(picker);
-		picker.PopupClosed+=BreakUndoMerge;
-		picker.ColorChanged+=c=>RunHistoryEdit("color:"+picker.GetInstanceId(),()=>changed("#"+c.ToHtml(false)));row.AddChild(picker);
 	}
 
 	private void AddItem(string kind,string label)
@@ -955,7 +598,7 @@ public partial class Main : Control
 		_project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
 	}
 
-	private void SelectItem(string? id) { BreakUndoMerge();_selectedId=id;_historySelection=id;RebuildItems();ShowInspector(); }
+	private void SelectItem(string? id) { BreakUndoMerge();_selectedId=id;_historySelection=id;RebuildItems();ShowInspector();RevealSelectedRow(); }
 	private void UpdateItem(ItemData item,Action<ItemData> update) { update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
 	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();_status.Text=_historyState==_savedHistoryState?"Saved":"Unsaved changes"; }
 	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
@@ -973,6 +616,7 @@ public partial class Main : Control
 	private void UpdateCamera()
 	{
 		if(_camera==null)return;
+		UpdateViewButtons();
 		if(_walkMode && ActivePerson is { } person)
 		{
 			_camera.Projection=Camera3D.ProjectionType.Perspective;
@@ -1002,6 +646,7 @@ public partial class Main : Control
 	public override void _Input(InputEvent input)
 	{
 		if(HandleUndoKey(input)){GetViewport().SetInputAsHandled();return;}
+		if(HandleSaveKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleNavigationKey(input)){GetViewport().SetInputAsHandled();return;}
 		if (!_dragging && !_orbiting && !_panning) return;
 		bool release = input is InputEventMouseButton button && !button.Pressed
@@ -1266,6 +911,15 @@ public partial class Main : Control
 		});
 		ShowObjects();
 		_status.Text=productDimensions.HasValue?"Image imported with product dimensions":"Image imported";
+	}
+
+	private bool HandleSaveKey(InputEvent input)
+	{
+		if(input is not InputEventKey key || !key.Pressed || key.Echo || !key.CtrlPressed || key.ShiftPressed || _fileDialog.Visible) return false;
+		if(key.Keycode!=Key.S && key.PhysicalKeycode!=Key.S) return false;
+		BreakUndoMerge();
+		SaveProjectWithDialog();
+		return true;
 	}
 
 	private void SaveProjectWithDialog()

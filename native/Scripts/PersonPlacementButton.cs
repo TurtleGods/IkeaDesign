@@ -9,7 +9,9 @@ public partial class PersonPlacementButton : Button
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        SetDragPreview(new Label { Text="Person · 170 cm",MouseFilter=MouseFilterEnum.Ignore });
+        var preview=new Label { Text="Person · 170 cm",MouseFilter=MouseFilterEnum.Ignore };
+        preview.AddThemeColorOverride("font_color",new Color("#1f2925"));
+        SetDragPreview(preview);
         return DragType;
     }
 }
