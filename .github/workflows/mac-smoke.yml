@@ -39,6 +39,8 @@ jobs:
           echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
       - name: Build C# project
         run: dotnet build native/Homeform.csproj
+      - name: Build local AI test helper
+        run: dotnet build tests/FakeAiGenerator/FakeAiGenerator.csproj
       - name: Import Godot project resources
         shell: bash
         run: |
@@ -47,11 +49,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport; do
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport AiIntegration; do
             echo "Running $test on $(uname -m)"
             limit=180
             if [ "$test" = ProductPageImport ]; then
               limit=1800
+            elif [ "$test" = AiIntegration ]; then
+              limit=3600
             fi
             status=0
             "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after "$limit" || status=$?

@@ -23,7 +23,11 @@ public partial class Main
 
     private ItemData? ActivePerson => _project.Items.FirstOrDefault(i=>i.Id==_activePersonId && i.Kind=="person");
 
-    public override void _ExitTree() => InvalidateWalkNavigation();
+    public override void _ExitTree()
+    {
+        _aiCancellation?.Cancel();
+        InvalidateWalkNavigation();
+    }
 
     private void InvalidateWalkNavigation()
     {

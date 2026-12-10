@@ -43,15 +43,19 @@ jobs:
           "GODOT=$(Join-Path $editorDirectory 'Godot_v4.7.2-stable_mono_win64_console.exe')" >> $env:GITHUB_ENV
       - name: Build C# project
         run: dotnet build native/Homeform.csproj
+      - name: Build local AI test helper
+        run: dotnet build tests/FakeAiGenerator/FakeAiGenerator.csproj
       - name: Import Godot project resources
         shell: pwsh
         run: |
           & $env:GODOT --headless --editor --import --path native
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test product page import
+      - name: Test product page and local AI import
         shell: pwsh
         run: |
           & $env:GODOT --headless --path native 'res://Tests/ProductPageImport.tscn' --quit-after 1800
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/AiIntegration.tscn' --quit-after 3600
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export and launch Windows app
         shell: pwsh

@@ -7,4 +7,6 @@ native/.godot/
 native/.mono/
 native/bin/
 native/obj/
+tests/**/bin/
+tests/**/obj/
 release/

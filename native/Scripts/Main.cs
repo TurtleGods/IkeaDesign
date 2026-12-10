@@ -46,6 +46,7 @@ public partial class Main : Control
 
 	public override void _Ready()
 	{
+		LoadAiCliPath();
 		BuildUi();
 		BuildWorld();
 		RebuildRoom();
@@ -54,6 +55,7 @@ public partial class Main : Control
 		if (!_project.Room.UseDefaultShell) _distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;
 		UpdateCamera();
 		ResetHistory();
+		SetProcess(true);
 		GD.Print($"Homeform ready: {_project.Room.Width} x {_project.Room.Depth} m, {_project.Items.Count} objects");
 	}
 
@@ -166,6 +168,13 @@ public partial class Main : Control
 		_fileDialog = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true };
 		_fileDialog.FileSelected += OnFileSelected;
 		AddChild(_fileDialog);
+		_aiConfirmation = new ConfirmationDialog
+		{
+			Title = "Generate a local AI 3D model",
+			DialogText = "Modelado may download about 1.9 GB of model files on first use. Generation runs on this computer. Continue?"
+		};
+		_aiConfirmation.Confirmed += StartAiGeneration;
+		AddChild(_aiConfirmation);
 		_imageRequest = new HttpRequest { BodySizeLimit = 20 * 1024 * 1024, MaxRedirects = 5 };
 		_imageRequest.RequestCompleted += OnImageDownload;
 		AddChild(_imageRequest);
@@ -830,6 +839,12 @@ public partial class Main : Control
 		_left.AddChild(Action("Import GLB 3D model",()=>OpenDialog("model"),true));
 		_left.AddChild(Text("Loads actual geometry and textures from a GLB file.",11,false,_muted));
 		_left.AddChild(new HSeparator());
+		Section(_left,"Local AI 3D reconstruction");
+		_left.AddChild(Action("Choose Modelado CLI",()=>OpenDialog("ai-cli")));
+		_left.AddChild(Action("Get Modelado CLI",()=>OS.ShellOpen("https://github.com/alegauss/modelado")));
+		_left.AddChild(Text(_aiCliPath == null ? "No generator selected." : "Selected: " + Path.GetFileName(_aiCliPath),11,false,_muted));
+		_left.AddChild(Text("After importing a photo, select it and generate a full GLB model from its details. Windows uses DirectML on a suitable GPU; Mac uses the CPU.",10,false,_muted));
+		_left.AddChild(new HSeparator());
 		_left.AddChild(Text("A single photo cannot reveal hidden surfaces or exact measurements. The photo proxy is editable, but is not a fully reconstructed mesh.",11,false,_muted));
 	}
 
@@ -899,6 +914,11 @@ public partial class Main : Control
 			_right.AddChild(Text("Shadows use more GPU time; leave off for faster editing.",10,false,_muted));
 		}
 		else if(item.Kind!="photo"&&item.Kind!="model") ColorField(_right,"Finish",item.Color,c=>UpdateItem(item,i=>i.Color=c));
+		if(item.Kind=="photo")
+		{
+			_right.AddChild(Action("Generate full 3D with local AI",()=>ConfirmAiGeneration(item.Id)));
+			_right.AddChild(Text("Requires the optional Modelado CLI. The generated GLB keeps this object's dimensions and position.",10,false,_muted));
+		}
 		_right.AddChild(Action("Save to My Library",()=>SaveSelectedToLibrary(item.Id),true));
 		_right.AddChild(Action("Export object as GLB",()=>{_pendingExportId=item.Id;OpenDialog("model-export");}));
 		_right.AddChild(Action("Remove object",()=>{_project.Items.Remove(item);_selectedId=null;RebuildItems();ShowObjects();MarkDirty();}));
@@ -1054,8 +1074,8 @@ public partial class Main : Control
 	{
 		_pendingImport=purpose;
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; Images"},"model" or "model-export"=>new[]{"*.glb ; GLB models"},_=>new[]{"*.homeform.json,*.json ; Homeform projects"}};
-		_fileDialog.Title=purpose switch {"photo"=>"Import product photo","model"=>"Import GLB model","model-export"=>"Export selected object as GLB","project-open"=>"Open home project",_=>"Save home project"};
+		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; Images"},"model" or "model-export"=>new[]{"*.glb ; GLB models"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform projects"}};
+		_fileDialog.Title=purpose switch {"photo"=>"Import product photo","model"=>"Import GLB model","model-export"=>"Export selected object as GLB","ai-cli"=>"Choose Modelado CLI executable or DLL","project-open"=>"Open home project",_=>"Save home project"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -1067,6 +1087,7 @@ public partial class Main : Control
 			{
 				case "photo": ImportAsset(path,"photo");break;
 				case "model": ImportAsset(path,"model");break;
+				case "ai-cli": ChooseAiCli(path);break;
 				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
 				case "project-open": LoadProject(path);break;
 				case "project-save": SaveProject(path);break;

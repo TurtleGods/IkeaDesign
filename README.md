@@ -22,7 +22,11 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Undo recent edits with the Undo button or Ctrl+Z.
 - Save/open `.homeform.json` projects. Imported assets are copied beside the project file in an `_assets` folder so the project can move to another computer.
 
-A single product image does not reveal hidden sides or accurate dimensions. Photo objects use manually editable measurements; full AI reconstruction is not implemented. The RX 480 is useful for rendering but is not on AMD's current supported ROCm list, so an AI reconstruction backend needs separate hardware testing.
+## Optional local AI reconstruction
+
+To generate a full 3D mesh from a selected photo, install or build the third-party [Modelado CLI](https://github.com/alegauss/modelado) and select its executable or `.dll` on the **Import** tab. Select a photo object, then choose **Generate full 3D with local AI** in its details. Homeform imports the generated GLB in place, keeping the object's dimensions and position; undo restores the photo proxy. The regular home editor and photo proxy work without Modelado or Godot installed.
+
+Modelado's `object` command uses TripoSR and downloads roughly 1.9 GB of model files on first use. Homeform asks before starting it. On Windows, Modelado can use a discrete DirectML GPU; its macOS CLI currently uses the CPU. The RX480 has not been tested here. The integration was developed against [Modelado revision `2c9445c`](https://github.com/alegauss/modelado/commit/2c9445c1027be1fe34244089f4c2719258113950). A single view still cannot prove the true shape of hidden surfaces, so inspect the result before using it for precise work.
 
 ## Run from source
 
