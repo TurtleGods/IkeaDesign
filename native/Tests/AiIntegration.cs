@@ -22,10 +22,10 @@ public partial class AiIntegration : Node
             _project = new HomeProject();
             typeof(Main).GetField("_project", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_editor, _project);
             AddChild(_editor);
-            var path = ProjectSettings.GlobalizePath("res://../.tools/ai-probe.png");
+            var path = ProjectSettings.GlobalizePath("user://ai-probe.png");
             using var image = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
             image.Fill(new Color("#567d62"));
-            image.SavePng(path);
+            if (image.SavePng(path) != Error.Ok) throw new IOException("Could not create AI test photo.");
             typeof(Main).GetMethod("ImportAsset", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_editor, new object[] { path, "photo" });
             var item = _project.Items.Last();
             item.Width = 2.4f; item.Height = .8f; item.Depth = .95f; item.X = 1.1f; item.Z = -.8f;
