@@ -11,8 +11,8 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Change floor, wall and ceiling colors. Show or hide the ceiling while editing.
 - Add and move sofas, tables, chairs, beds, kitchen cabinets, sinks, cooktops, refrigerators, shelves and independent wall segments. Door and window wall segments have dimension controlled openings. Edit measurements, position, rotation and finish.
 - Add ceiling lights. Edit brightness, range, color and optional shadows. Lighting is a rendering effect, not a physics simulation.
-- Import a local product photo. A clear or transparent background produces an extruded outline with front, back and side surfaces that preserves concave shapes; other photos become a textured 3D size proxy. Both can be resized.
-- Paste a product page URL from IKEA or another site to import its Open Graph or Twitter image, or paste a direct PNG, JPEG or WebP URL. Sites that block automated requests or omit image metadata may require a direct image address.
+- Import a local product photo. A clear or transparent background produces an extruded outline with front, back and side surfaces that preserves concave shapes; other photos become a textured 3D size proxy. Width and height measure the visible silhouette rather than the image's white margins. Both can be resized.
+- Paste a product page URL from IKEA or another site to import its Open Graph or Twitter image, or paste a direct PNG, JPEG or WebP URL. Product pages with structured width, height and depth set the starting object dimensions automatically. Sites that block automated requests or omit image metadata may require a direct image address and manual measurements.
 - Import a local `.glb` model with its real 3D geometry.
 - Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
 - Save a selected object to **My model library** and add it to later projects with one click. Imported GLB models start at their actual geometry dimensions.

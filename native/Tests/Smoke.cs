@@ -37,6 +37,11 @@ public partial class Smoke : Node
             var photoSurfaces=photoRoot.GetChildren().OfType<MeshInstance3D>().Where(mesh=>mesh.Mesh is ArrayMesh).ToArray();
             if(photoSurfaces.Length!=3||!photoSurfaces.Any(mesh=>mesh.Mesh.GetAabb().Position.Z<-.04f&&mesh.Mesh.GetAabb().Size.Z<.001f))
                 throw new Exception("Photo extrusion is missing its closed rear surface.");
+            var visibleBounds=photoSurfaces[0].Mesh.GetAabb();
+            if(Math.Abs(visibleBounds.Size.X-data.Items.Last().Width)>.02f||
+                Math.Abs(visibleBounds.Size.Y-data.Items.Last().Height)>.02f||
+                Math.Abs(visibleBounds.Position.Y)>.02f)
+                throw new Exception("Photo object size includes image margins instead of visible geometry.");
             var cutout=Image.CreateEmpty(64,64,false,Image.Format.Rgba8);
             cutout.Fill(Colors.Transparent);
             for(int y=8;y<54;y++)for(int x=8;x<56;x++)
@@ -125,7 +130,9 @@ public partial class Smoke : Node
             exported.Free();
             Invoke(editor,"ImportAsset",glbPath,"model");
             var importedModel=GetProject(editor).Items.Last();
-            if(importedModel.Kind!="model"||importedModel.Width>=1||importedModel.Height>=1||Math.Abs(importedModel.Depth-.12f)>.02f)
+            var originalPhoto=GetProject(editor).Items.First(x=>x.Id==photoId);
+            if(importedModel.Kind!="model"||Math.Abs(importedModel.Width-originalPhoto.Width)>.02f||
+                Math.Abs(importedModel.Height-originalPhoto.Height)>.02f||Math.Abs(importedModel.Depth-originalPhoto.Depth)>.02f)
                 throw new Exception("Exported GLB lost its original dimensions when imported.");
             var libraryDir=Path.Combine(folder,"model-library-"+Guid.NewGuid().ToString("N"));
             Invoke(editor,"SaveItemToLibrary",photoId,libraryDir);

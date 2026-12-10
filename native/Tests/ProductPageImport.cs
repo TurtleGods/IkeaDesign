@@ -27,7 +27,7 @@ public partial class ProductPageImport : Node
             using var image = Image.CreateEmpty(8, 8, false, Image.Format.Rgba8);
             image.Fill(new Color("#567d62"));
             var png = image.SavePngToBuffer();
-            var html = Encoding.UTF8.GetBytes("<html><meta property='og:image' content='/product.png'></html>");
+            var html = Encoding.UTF8.GetBytes("<html><meta property='og:image' content='/product.png'><script type='application/ld+json'>{\"@type\":\"Product\",\"width\":\"89 3/4 in\",\"height\":\"32 5/8 in\",\"depth\":\"37 3/8 in\"}</script></html>");
             var listener = _listener;
             _server = Task.Run(async () =>
             {
@@ -64,16 +64,19 @@ public partial class ProductPageImport : Node
     public override void _Process(double delta)
     {
         if (_project == null || _editor == null) return;
-        if (_project.Items.Count == 5 && _project.Items[^1].Kind == "photo" && _server?.IsCompletedSuccessfully == true)
+        if (_project.Items.Count == 5 && _project.Items[^1].Kind == "photo" && _server?.IsCompletedSuccessfully == true &&
+            Math.Abs(_project.Items[^1].Width - 2.27965f) < .01f &&
+            Math.Abs(_project.Items[^1].Height - .828675f) < .01f &&
+            Math.Abs(_project.Items[^1].Depth - .949325f) < .01f)
         {
-            GD.Print("Product page import passed: page metadata resolved to a local image and created a photo object.");
+            GD.Print("Product page import passed: page metadata resolved to an image and exact product dimensions.");
             _listener?.Stop();
             GetTree().Quit(0);
         }
         else if ((DateTime.UtcNow - _started).TotalSeconds > 15)
         {
             var status = (Label)typeof(Main).GetField("_status", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_editor)!;
-            Fail($"Product page image was not imported through HTTP. Status: {status.Text}; server: {_server?.Status}; items: {_project.Items.Count}");
+            Fail($"Product page image or dimensions were not imported through HTTP. Status: {status.Text}; server: {_server?.Status}; items: {_project.Items.Count}; size: {(_project.Items.Count == 5 ? (_project.Items[^1].Width, _project.Items[^1].Height, _project.Items[^1].Depth) : default)}");
         }
     }
 

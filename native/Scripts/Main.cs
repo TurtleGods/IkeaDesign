@@ -33,6 +33,7 @@ public partial class Main : Control
 	private LineEdit? _imageUrlInput;
 	private Uri? _pendingImageUrl;
 	private bool _downloadingProductImage;
+	private ProductDimensions? _pendingProductDimensions;
 	private bool _topView = true;
 	private bool _roomLightsEnabled;
 	private bool _dragging;
@@ -527,6 +528,7 @@ public partial class Main : Control
 		var texture = ImageTexture.CreateFromImage(image);
 		if (TryPhotoOutline(image,out var outline,out var triangles))
 		{
+			var bounds=PhotoOutlineBounds(outline);
 			var front = new SurfaceTool();
 			front.Begin(Mesh.PrimitiveType.Triangles);
 			front.SetMaterial(new StandardMaterial3D { AlbedoTexture=texture,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,CullMode=BaseMaterial3D.CullModeEnum.Disabled });
@@ -534,7 +536,7 @@ public partial class Main : Control
 			{
 				var point=outline[index];
 				front.SetUV(new Vector2(point.X/image.GetWidth(),point.Y/image.GetHeight()));
-				front.AddVertex(PhotoVertex(point,item,image.GetWidth(),image.GetHeight(),item.Depth/2));
+				front.AddVertex(PhotoVertex(point,item,bounds,item.Depth/2));
 			}
 			root.AddChild(new MeshInstance3D { Mesh=front.Commit() });
 			var back=new SurfaceTool();
@@ -542,7 +544,7 @@ public partial class Main : Control
 			back.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#b9bcb5"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
 			for(int i=0;i<triangles.Length;i+=3)
 			foreach(int index in new[]{triangles[i+2],triangles[i+1],triangles[i]})
-				back.AddVertex(PhotoVertex(outline[index],item,image.GetWidth(),image.GetHeight(),-item.Depth/2));
+				back.AddVertex(PhotoVertex(outline[index],item,bounds,-item.Depth/2));
 			back.GenerateNormals();
 			root.AddChild(new MeshInstance3D { Mesh=back.Commit() });
 			var sides = new SurfaceTool();
@@ -550,8 +552,8 @@ public partial class Main : Control
 			sides.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#c7c9c3"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
 			for(int i=0;i<outline.Length;i++)
 			{
-				var a=PhotoVertex(outline[i],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
-				var b=PhotoVertex(outline[(i+1)%outline.Length],item,image.GetWidth(),image.GetHeight(),item.Depth/2);
+				var a=PhotoVertex(outline[i],item,bounds,item.Depth/2);
+				var b=PhotoVertex(outline[(i+1)%outline.Length],item,bounds,item.Depth/2);
 				var c=new Vector3(a.X,a.Y,-item.Depth/2);var d=new Vector3(b.X,b.Y,-item.Depth/2);
 				foreach(var vertex in new[]{a,c,b,b,c,d,c,a,d,d,a,b})sides.AddVertex(vertex);
 			}
@@ -567,8 +569,16 @@ public partial class Main : Control
 		}
 	}
 
-	private static Vector3 PhotoVertex(Vector2 point, ItemData item, int pixelsWide, int pixelsHigh, float z)
-		=> new((point.X/pixelsWide-.5f)*item.Width,(1-point.Y/pixelsHigh)*item.Height,z);
+	private static Rect2 PhotoOutlineBounds(Vector2[] outline)
+	{
+		float minX=outline.Min(p=>p.X),maxX=outline.Max(p=>p.X);
+		float minY=outline.Min(p=>p.Y),maxY=outline.Max(p=>p.Y);
+		return new Rect2(minX,minY,maxX-minX,maxY-minY);
+	}
+
+	private static Vector3 PhotoVertex(Vector2 point, ItemData item, Rect2 bounds, float z)
+		=> new(((point.X-bounds.Position.X)/Math.Max(1,bounds.Size.X)-.5f)*item.Width,
+			(bounds.End.Y-point.Y)/Math.Max(1,bounds.Size.Y)*item.Height,z);
 
 	private static bool TryPhotoOutline(Image image,out Vector2[] outline,out int[] triangles)
 	{
@@ -809,13 +819,13 @@ public partial class Main : Control
 		tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
 		Section(_left,"Import objects","Use local files from any source.");
 		_left.AddChild(Action("Import product photo",()=>OpenDialog("photo"),true));
-		_left.AddChild(Text("Creates an extruded silhouette when the background is clear; otherwise a textured 3D size proxy. Set its dimensions after import.",11,false,_muted));
+		_left.AddChild(Text("Creates an extruded silhouette when the background is clear; otherwise a textured 3D size proxy. Edit its dimensions after import.",11,false,_muted));
 		_left.AddChild(new HSeparator());
 		_left.AddChild(Text("Product page or image URL",12,true));
 		_imageUrlInput = new LineEdit { PlaceholderText = "https://…/product" };
 		_left.AddChild(_imageUrlInput);
 		_left.AddChild(Action("Import from URL",ImportImageUrl));
-		_left.AddChild(Text("Paste a product page or a direct PNG, JPEG or WebP address. Product pages need an Open Graph or Twitter image tag.",10,false,_muted));
+		_left.AddChild(Text("Paste a product page or a direct PNG, JPEG or WebP address. When available, product measurements set the object's starting size.",10,false,_muted));
 		_left.AddChild(new HSeparator());
 		_left.AddChild(Action("Import GLB 3D model",()=>OpenDialog("model"),true));
 		_left.AddChild(Text("Loads actual geometry and textures from a GLB file.",11,false,_muted));
@@ -1140,7 +1150,13 @@ public partial class Main : Control
 		{
 			var image=Image.LoadFromFile(path);
 			if(image==null||image.IsEmpty())throw new IOException("Unable to read image.");
-			item.Height=Mathf.Clamp(item.Width*image.GetHeight()/Math.Max(1f,image.GetWidth()),.3f,2.5f);
+			float aspect=image.GetHeight()/Math.Max(1f,image.GetWidth());
+			if(TryPhotoOutline(image,out var outline,out _))
+			{
+				var bounds=PhotoOutlineBounds(outline);
+				aspect=bounds.Size.Y/Math.Max(1f,bounds.Size.X);
+			}
+			item.Height=Mathf.Clamp(item.Width*aspect,.3f,2.5f);
 		}
 		else if(kind=="model")
 		{
@@ -1170,6 +1186,7 @@ public partial class Main : Control
 		if(error!=Error.Ok){_status.Text="Image download could not start.";return;}
 		_pendingImageUrl=uri;
 		_downloadingProductImage=false;
+		_pendingProductDimensions=null;
 		_status.Text="Downloading image…";
 	}
 
@@ -1177,7 +1194,7 @@ public partial class Main : Control
 	{
 		var error=_imageRequest.Request(imageUri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,*/*;q=0.5"});
 		if(error==Error.Ok)return;
-		_pendingImageUrl=null;_downloadingProductImage=false;
+		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
 		_status.Text="Product image download could not start.";
 	}
 
@@ -1185,7 +1202,7 @@ public partial class Main : Control
 	{
 		var source=_pendingImageUrl;
 		if(result!=(long)HttpRequest.Result.Success || responseCode<200 || responseCode>=300 || body.Length==0)
-		{ _pendingImageUrl=null;_downloadingProductImage=false;_status.Text="Image download failed. Try a direct image address.";return; }
+		{ _pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;_status.Text="Image download failed. Try a direct image address.";return; }
 		var image=new Image();
 		Error error=Error.FileUnrecognized;
 		if(body.Length>=8&&body[0]==137&&body[1]==80&&body[2]==78&&body[3]==71)error=image.LoadPngFromBuffer(body);
@@ -1195,16 +1212,18 @@ public partial class Main : Control
 		{
 			if(!_downloadingProductImage&&source!=null&&ProductImagePage.TryFindImageUrl(source,body,out var imageUri))
 			{
+				_pendingProductDimensions=ProductImagePage.TryFindDimensions(body,out var dimensions)?dimensions:null;
 				_downloadingProductImage=true;
 				_status.Text="Found product image; downloading…";
 				Callable.From(()=>DownloadProductImage(imageUri)).CallDeferred();
 				return;
 			}
-			_pendingImageUrl=null;_downloadingProductImage=false;
+			_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
 			_status.Text="No supported product image found. Try a direct PNG, JPEG or WebP address.";
 			return;
 		}
-		_pendingImageUrl=null;_downloadingProductImage=false;
+		var productDimensions=_pendingProductDimensions;
+		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
 		var directory=ProjectSettings.GlobalizePath("user://imports");
 		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="Cannot create image cache.";return;}
 		var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
@@ -1212,12 +1231,20 @@ public partial class Main : Control
 		RunHistoryEdit("image-url:"+path,()=>
 		{
 			ImportAsset(path,"photo");
+			if(productDimensions is { } dimensions)
+			{
+				var imported=_project.Items.Last();
+				imported.Width=Mathf.Clamp(dimensions.Width,.1f,20f);
+				imported.Height=Mathf.Clamp(dimensions.Height,.02f,8f);
+				imported.Depth=Mathf.Clamp(dimensions.Depth,.04f,20f);
+				RebuildItems();
+			}
 			var name=source==null?"Imported image":Path.GetFileNameWithoutExtension(source.AbsolutePath);
 			_project.Items.Last().Name=string.IsNullOrWhiteSpace(name)?"Imported image":Uri.UnescapeDataString(name);
 			MarkDirty();
 		});
 		ShowObjects();
-		_status.Text="Image imported";
+		_status.Text=productDimensions.HasValue?"Image imported with product dimensions":"Image imported";
 	}
 
 	private void SaveProjectWithDialog()
