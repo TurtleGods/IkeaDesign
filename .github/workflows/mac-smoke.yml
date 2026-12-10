@@ -92,12 +92,20 @@ jobs:
           git -C .tools/modelado fetch --depth 1 origin "$revision"
           git -C .tools/modelado checkout --detach FETCH_HEAD
           test "$(git -C .tools/modelado rev-parse HEAD)" = "$revision"
+          # The upstream x64-only PlatformTarget is for its Windows DirectML app.
+          # The CPU CLI assemblies must be AnyCPU for an Apple Silicon publish.
+          python3 - <<'PY'
+          from pathlib import Path
+          props = Path('.tools/modelado/Directory.Build.props')
+          source = props.read_text()
+          old = '<PlatformTarget>x64</PlatformTarget>'
+          assert source.count(old) == 1
+          props.write_text(source.replace(old, '<PlatformTarget>AnyCPU</PlatformTarget>'))
+          PY
           for rid in osx-arm64 osx-x64; do
-            target=arm64
-            if [ "$rid" = osx-x64 ]; then target=x64; fi
             dotnet publish .tools/modelado/tools/Modelado.Cli/Modelado.Cli.csproj \
               -c Release -r "$rid" --self-contained true \
-              -p:PlatformTarget="$target" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
               -o ".tools/modelado-publish/$rid"
             if [ "$rid" = osx-arm64 ]; then
               ".tools/modelado-publish/$rid/modelado-cli" --help > /dev/null
