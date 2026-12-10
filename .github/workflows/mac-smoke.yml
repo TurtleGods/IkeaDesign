@@ -52,12 +52,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport AiIntegration; do
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport AiIntegration ModelPacks; do
             echo "Running $test on $(uname -m)"
             limit=180
             if [ "$test" = ProductPageImport ]; then
               limit=1800
-            elif [ "$test" = AiIntegration ]; then
+            elif [ "$test" = AiIntegration ] || [ "$test" = ModelPacks ]; then
               limit=3600
             fi
             status=0

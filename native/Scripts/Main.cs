@@ -804,8 +804,8 @@ public partial class Main : Control
 	{
 		_pendingImport=purpose;
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; 圖片"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
-		_fileDialog.Title=purpose switch {"photo"=>"匯入商品照片","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","ai-cli"=>"選擇 Modelado CLI 執行檔或 DLL","project-open"=>"開啟專案",_=>"儲存專案"};
+		_fileDialog.Filters=purpose switch {"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; 圖片"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
+		_fileDialog.Title=purpose switch {"model-pack"=>"安裝物件套件 ZIP","photo"=>"匯入商品照片","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","ai-cli"=>"選擇 Modelado CLI 執行檔或 DLL","project-open"=>"開啟專案",_=>"儲存專案"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -817,6 +817,7 @@ public partial class Main : Control
 			{
 				case "photo": ImportAsset(path,"photo");break;
 				case "model": ImportAsset(path,"model");break;
+				case "model-pack": _ = PreviewModelPack(path);break;
 				case "ai-cli": ChooseAiCli(path);break;
 				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
 				case "project-open": LoadProject(path);break;

@@ -177,14 +177,17 @@ def main():
                         ("id", "name", "reference_url", "reference_product_code", "dimensions_m")}
                        | {"file": "models/" + filename, "accuracy": "visual approximation"})
         print(f"{'Checked' if args.check else 'Built'} {destination.relative_to(ROOT)} ({len(data)} bytes)")
-    manifest = json.dumps({"format": "homeform-model-pack-v1", "name": "Starter furniture",
+    import hashlib
+    for entry in entries:
+        entry["sha256"] = hashlib.sha256((PACK / entry["file"]).read_bytes()).hexdigest()
+    manifest = json.dumps({"format": "homeform-model-pack-v1", "id": "homeform-starter", "version": "1.0.0", "name": "基本家具套件",
                            "models": entries}, ensure_ascii=False, indent=2) + "\n"
     catalog = PACK / "catalog.json"
     if args.check:
         if not catalog.exists() or catalog.read_text(encoding="utf-8") != manifest:
             raise SystemExit(f"Outdated catalog: {catalog}")
     else:
-        catalog.write_text(manifest, encoding="utf-8")
+        catalog.write_bytes(manifest.encode("utf-8"))
 
     archive = PACK / "Homeform-Starter-Model-Pack.zip"
     from io import BytesIO
@@ -197,7 +200,9 @@ def main():
             info = zipfile.ZipInfo("Homeform-Starter-Model-Pack/" + path.relative_to(PACK).as_posix(),
                                    date_time=(2020, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            package.writestr(info, path.read_bytes())
+            # Canonical line endings keep checksums identical on Windows/macOS/Linux.
+            content = path.read_text(encoding="utf-8").encode("utf-8") if path.suffix in {".json", ".md"} else path.read_bytes()
+            package.writestr(info, content)
     if args.check:
         if not archive.exists() or archive.read_bytes() != output.getvalue():
             raise SystemExit(f"Outdated archive: {archive}")

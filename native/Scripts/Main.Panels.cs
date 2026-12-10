@@ -163,6 +163,7 @@ public partial class Main
 				grid.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 		}
 
+		ShowInstalledModelPacks();
 		Section(_left, "我的模型庫", "選取物件後按「存入模型庫」，就能在其他專案重複使用。");
 		var savedModels = Directory.Exists(ModelLibraryDirectory)
 			? Directory.EnumerateFiles(ModelLibraryDirectory, "*.glb").OrderBy(Path.GetFileName).ToArray()
@@ -231,6 +232,10 @@ public partial class Main
 	{
 		SetLeftSection("import");
 		Section(_left, "匯入自己的物件", "把商品照片、網頁與 3D 檔案變成可以擺放的物件。");
+		var pack = Card(_left, true);
+		Heading(pack,"folder","物件套件");
+		pack.AddChild(Note("安裝 Homeform 模型包 ZIP，一次加入整包家具與正確尺寸，之後可在「物件」分頁選用。"));
+		pack.AddChild(Wide(Action("安裝物件套件 ZIP…",() => OpenDialog("model-pack"),"PrimaryButton")));
 
 		var photo = Card(_left, true);
 		Heading(photo, "photo", "商品照片");

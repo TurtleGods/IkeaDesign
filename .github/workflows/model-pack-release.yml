@@ -1,0 +1,33 @@
+name: Publish starter model pack
+
+on:
+  push:
+    tags: ['models-starter-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Verify package and release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python tools/build_model_pack.py --check
+          python -c 'import json, os; m=json.load(open("model-packs/starter/catalog.json", encoding="utf-8")); assert os.environ["RELEASE_TAG"] == "models-starter-v" + m["version"], "Tag must match package version"'
+      - name: Publish ZIP and SHA-256 checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        working-directory: model-packs/starter
+        run: |
+          sha256sum Homeform-Starter-Model-Pack.zip > Homeform-Starter-Model-Pack.zip.sha256
+          gh release create "$RELEASE_TAG" --verify-tag --latest=false --title "基本家具套件 ${RELEASE_TAG#models-starter-v}" --notes-file RELEASE-NOTES.md Homeform-Starter-Model-Pack.zip Homeform-Starter-Model-Pack.zip.sha256

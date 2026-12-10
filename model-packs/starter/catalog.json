@@ -1,6 +1,8 @@
 {
   "format": "homeform-model-pack-v1",
-  "name": "Starter furniture",
+  "id": "homeform-starter",
+  "version": "1.0.0",
+  "name": "基本家具套件",
   "models": [
     {
       "id": "micke-white-80354276-approx",
@@ -13,7 +15,8 @@
         0.5
       ],
       "file": "models/micke-white-80354276-approx.glb",
-      "accuracy": "visual approximation"
+      "accuracy": "visual approximation",
+      "sha256": "9688e26d678e26c46141105ef297c488fc38026351c64cfc88565ee75bd75854"
     }
   ]
 }
