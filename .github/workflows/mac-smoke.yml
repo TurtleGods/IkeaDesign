@@ -130,6 +130,11 @@ jobs:
             "$app_dir/Contents/Resources/ai/osx-arm64/modelado-cli" --help > /dev/null
             rm release/Homeform-macOS.zip
             (cd mac-package && zip -qry "$GITHUB_WORKSPACE/release/Homeform-macOS.zip" .)
+            mkdir -p mac-install
+            unzip -q release/Homeform-macOS.zip -d mac-install
+            installed_app="$(find mac-install -maxdepth 1 -name '*.app' -type d -print -quit)"
+            test -x "$installed_app/Contents/Resources/ai/osx-arm64/modelado-cli"
+            "$installed_app/Contents/Resources/ai/osx-arm64/modelado-cli" --help > /dev/null
           fi
           app="$(find mac-package -path '*/Contents/MacOS/*' -type f -print -quit)"
           test -n "$app"
@@ -141,3 +146,27 @@ jobs:
           name: Homeform-macOS-universal
           path: release/Homeform-macOS.zip
           if-no-files-found: error
+
+  installed-intel-package:
+    name: Installed Intel package
+    needs: smoke
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Homeform-macOS-universal
+          path: installed
+      - name: Launch Intel app and AI generator from uploaded ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q installed/Homeform-macOS.zip -d unpacked
+          app_dir="$(find unpacked -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app_dir"
+          cli="$app_dir/Contents/Resources/ai/osx-x64/modelado-cli"
+          test -x "$cli"
+          "$cli" --help > /dev/null
+          app="$app_dir/Contents/MacOS/Homeform Studio"
+          test -x "$app"
+          "$app" --headless --quit-after 30

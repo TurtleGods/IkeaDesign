@@ -32,7 +32,9 @@ public partial class AiIntegration : Node
             typeof(Main).GetMethod("MarkDirty", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_editor, null);
             _photoId = item.Id;
             var cli = ProjectSettings.GlobalizePath("res://../tests/FakeAiGenerator/bin/Debug/net8.0/FakeAiGenerator.dll");
-            System.Environment.SetEnvironmentVariable("HOMEFORM_TEST_GLB", ProjectSettings.GlobalizePath("res://Assets/catalog-sofa-204.glb"));
+            var fixture = System.Environment.GetEnvironmentVariable("HOMEFORM_TEST_GLB");
+            if (string.IsNullOrWhiteSpace(fixture))
+                System.Environment.SetEnvironmentVariable("HOMEFORM_TEST_GLB", ProjectSettings.GlobalizePath("res://Assets/catalog-sofa-204.glb"));
             typeof(Main).GetField("_aiCliPath", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_editor, cli);
             typeof(Main).GetField("_pendingAiItemId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_editor, _photoId);
             typeof(Main).GetMethod("StartAiGeneration", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_editor, null);

@@ -87,6 +87,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & ./release/Homeform-Windows.exe --headless --quit-after 30
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive release/Homeform-Windows.zip -DestinationPath .tools/windows-install -Force
+          & .tools/windows-install/ai/modelado-cli.exe --help | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .tools/windows-install/Homeform-Windows.exe --headless --quit-after 30
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: Homeform-Windows-x86_64
