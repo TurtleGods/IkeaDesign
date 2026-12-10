@@ -44,9 +44,9 @@ dotnet build native/Homeform.csproj
 
 The `release` directory contains a Windows build and a Universal 2 macOS ZIP. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A packaged build does **not** require the Godot editor or a separate .NET install.
 
-After exporting the Windows preset into `release`, run `./package-windows.ps1` to rebuild the Windows ZIP without Godot's temporary export files.
+For a downloadable Windows build, open the [Windows package workflow](.github/workflows/windows-package.yml), choose a successful run and download its `Homeform-Windows-x86_64` artifact. The workflow builds, launches and packages the app on a clean Windows runner. After exporting the Windows preset locally into `release`, run `./package-windows.ps1` to rebuild the ZIP without Godot's temporary export files.
 
-The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The local ZIP in `release` was built on Windows. The [macOS CI workflow](.github/workflows/mac-smoke.yml) independently exports the Universal 2 app on a Mac, runs the editor tests and launches the packaged app on both Intel and Apple Silicon runners. Its Apple Silicon job uploads the exported ZIP as a workflow artifact. Builds are not signed or notarized, so public distribution still needs Apple signing and notarization.
+The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The local ZIP in `release` was built on Windows. The [macOS CI workflow](.github/workflows/mac-smoke.yml) independently exports the Universal 2 app on a Mac, runs the editor tests and launches the packaged app on both Intel and Apple Silicon runners. Download its `Homeform-macOS-universal` artifact from a successful run. Mac builds are not signed or notarized, so public distribution still needs Apple signing and notarization.
 
 ## Controls
 
