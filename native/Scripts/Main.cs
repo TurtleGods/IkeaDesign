@@ -628,19 +628,23 @@ public partial class Main : Control
 
 	private static Aabb Bounds(Node3D model)
 	{
-		var has = false; var bounds = new Aabb();
-		foreach (var node in Traverse(model)) if (node is MeshInstance3D mesh && mesh.Mesh != null)
+		var has=false;var bounds=new Aabb();
+		void Visit(Node3D parent,Transform3D transform)
 		{
-			var relative = model.GlobalTransform.AffineInverse() * mesh.GlobalTransform;
-			var box = relative * mesh.Mesh.GetAabb();
-			bounds = has ? bounds.Merge(box) : box; has = true;
+			foreach(Node child in parent.GetChildren())
+			{
+				if(child is not Node3D node)continue;
+				var relative=transform*node.Transform;
+				if(node is MeshInstance3D mesh && mesh.Mesh!=null)
+				{
+					var box=relative*mesh.Mesh.GetAabb();
+					bounds=has?bounds.Merge(box):box;has=true;
+				}
+				Visit(node,relative);
+			}
 		}
+		Visit(model,Transform3D.Identity);
 		return bounds;
-	}
-
-	private static IEnumerable<Node> Traverse(Node node)
-	{
-		foreach(Node child in node.GetChildren()) { yield return child; foreach(var descendant in Traverse(child)) yield return descendant; }
 	}
 
 	private void AddSelection(Node3D root, ItemData item)
@@ -746,6 +750,16 @@ public partial class Main : Control
 		_left.AddChild(Text("Objects & furniture",23,true));
 		var tabs=new HBoxContainer();_left.AddChild(tabs);
 		tabs.AddChild(Action("Room",ShowRoomControls));tabs.AddChild(Action("Objects",ShowObjects));tabs.AddChild(Action("Import",ShowImport));
+		Section(_left,"My model library","Select an object and save it here for one-click reuse in other projects.");
+		var savedModels=Directory.Exists(ModelLibraryDirectory)
+			? Directory.EnumerateFiles(ModelLibraryDirectory,"*.glb").OrderBy(Path.GetFileName).ToArray()
+			: Array.Empty<string>();
+		if(savedModels.Length==0)_left.AddChild(Text("No saved models yet.",11,false,_muted));
+		foreach(var path in savedModels)
+		{
+			var modelPath=path;
+			_left.AddChild(Action("+  "+LibraryDisplayName(path),()=>ImportLibraryModel(modelPath)));
+		}
 		Section(_left,"Add to room","Place a piece, then set its exact size.");
 		_left.AddChild(Action("+  Catalog sofa 204 cm",()=>AddItem("catalogsofa","Catalog sofa 204 cm"),true));
 		_left.AddChild(Action("+  Person 170 cm",()=>BeginPlacePerson(),draggablePerson:true));
@@ -850,6 +864,7 @@ public partial class Main : Control
 			_right.AddChild(Text("Shadows use more GPU time; leave off for faster editing.",10,false,_muted));
 		}
 		else if(item.Kind!="photo"&&item.Kind!="model") ColorField(_right,"Finish",item.Color,c=>UpdateItem(item,i=>i.Color=c));
+		_right.AddChild(Action("Save to My Library",()=>SaveSelectedToLibrary(item.Id),true));
 		_right.AddChild(Action("Export object as GLB",()=>{_pendingExportId=item.Id;OpenDialog("model-export");}));
 		_right.AddChild(Action("Remove object",()=>{_project.Items.Remove(item);_selectedId=null;RebuildItems();ShowObjects();MarkDirty();}));
 	}
@@ -1041,6 +1056,40 @@ public partial class Main : Control
 		finally{scene.Free();}
 	}
 
+	private static string ModelLibraryDirectory => ProjectSettings.GlobalizePath("user://model-library");
+
+	private string SaveItemToLibrary(string id,string directory)
+	{
+		var item=_project.Items.FirstOrDefault(x=>x.Id==id)??throw new IOException("Selected object no longer exists.");
+		Directory.CreateDirectory(directory);
+		var name=new string(item.Name.Where(c=>char.IsLetterOrDigit(c)||c is ' ' or '-' or '_').Take(60).ToArray()).Trim();
+		if(name.Length==0)name="Object";
+		var suffix=Guid.NewGuid().ToString("N")[..8];
+		var path=Path.Combine(directory,$"{name}-{suffix}.glb");
+		ExportItem(id,path);
+		return path;
+	}
+
+	private static string LibraryDisplayName(string path)
+	{
+		var name=Path.GetFileNameWithoutExtension(path);
+		int separator=name.LastIndexOf('-');
+		return separator>=0&&name.Length-separator==9&&name[(separator+1)..].All(Uri.IsHexDigit)
+			? name[..separator] : name;
+	}
+
+	private void SaveSelectedToLibrary(string id)
+	{
+		try{SaveItemToLibrary(id,ModelLibraryDirectory);ShowObjects();_status.Text="Saved to My Library";}
+		catch(Exception ex){_status.Text="Library save failed: "+ex.Message;GD.PushError(ex.ToString());}
+	}
+
+	private void ImportLibraryModel(string path)
+	{
+		try{ImportAsset(path,"model");_project.Items.Last().Name=LibraryDisplayName(path);ShowObjects();}
+		catch(Exception ex){_status.Text="Library import failed: "+ex.Message;GD.PushError(ex.ToString());}
+	}
+
 	private static int CopyVisuals(Node3D source,Node3D destination)
 	{
 		int count=0;
@@ -1067,6 +1116,21 @@ public partial class Main : Control
 			var image=Image.LoadFromFile(path);
 			if(image==null||image.IsEmpty())throw new IOException("Unable to read image.");
 			item.Height=Mathf.Clamp(item.Width*image.GetHeight()/Math.Max(1f,image.GetWidth()),.3f,2.5f);
+		}
+		else if(kind=="model")
+		{
+			var document=new GltfDocument();var state=new GltfState();
+			if(document.AppendFromFile(path,state)!=Error.Ok)throw new IOException("Unable to read GLB model.");
+			var scene=document.GenerateScene(state) as Node3D??throw new IOException("GLB model has no 3D scene.");
+			try
+			{
+				var size=Bounds(scene).Size;
+				if(!size.IsFinite()||size.LengthSquared()<.0001f)throw new IOException("GLB model has no usable geometry.");
+				item.Width=Mathf.Clamp(size.X,.1f,20f);
+				item.Height=Mathf.Clamp(size.Y,.02f,8f);
+				item.Depth=Mathf.Clamp(size.Z,.04f,20f);
+			}
+			finally{scene.Free();}
 		}
 		_project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
 	}

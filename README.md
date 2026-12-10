@@ -15,6 +15,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Paste a direct PNG, JPEG or WebP image URL from a furniture site to import it. A product page URL itself is not an image URL.
 - Import a local `.glb` model with its real 3D geometry.
 - Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
+- Save a selected object to **My model library** and add it to later projects with one click. Imported GLB models start at their actual geometry dimensions.
 - Add a 204 cm sofa model from the catalog.
 - Switch between a perspective view and a top down floor plan.
 - Place a 170 cm person and walk through the plan using keyboard controls or a floor click. Sliding doors block movement until opened.
@@ -43,6 +44,8 @@ dotnet build native/Homeform.csproj
 
 The `release` directory contains a Windows build and a Universal 2 macOS ZIP. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A packaged build does **not** require the Godot editor or a separate .NET install.
 
+After exporting the Windows preset into `release`, run `./package-windows.ps1` to rebuild the Windows ZIP without Godot's temporary export files.
+
 The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was built on Windows and has not yet been run on either Mac. It is not signed or notarized. The repository includes a macOS CI workflow for source tests on both architectures; packaged builds still need a Mac launch test and signing before distribution.
 
 ## Controls
@@ -54,7 +57,8 @@ The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was b
 - Choose **Walk**, place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
 - Use **Undo** or Ctrl+Z to reverse edits.
 - Use the right side panel for exact measurements and light controls.
-- Select an object and choose **Export object as GLB** to add it to your own reusable model library.
+- Select an object and choose **Export object as GLB** to save a standalone model file for another project or application.
+- Choose **Save to My Library** in the details panel, then find the model under **Objects → My model library**. The library is stored in the app's local user data directory.
 
 The light brightness and range controls change GPU rendering. Shadows are optional and off by default; no lighting physics solver is involved.
 

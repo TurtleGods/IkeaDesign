@@ -106,8 +106,23 @@ public partial class Smoke : Node
             if(!textured)throw new Exception("Exported photo GLB lost its image texture.");
             exported.Free();
             Invoke(editor,"ImportAsset",glbPath,"model");
-            if(GetProject(editor).Items.Last().Kind!="model")throw new Exception("Exported GLB could not be reused.");
-            GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
+            var importedModel=GetProject(editor).Items.Last();
+            if(importedModel.Kind!="model"||importedModel.Width>=1||importedModel.Height>=1||Math.Abs(importedModel.Depth-.12f)>.02f)
+                throw new Exception("Exported GLB lost its original dimensions when imported.");
+            var libraryDir=Path.Combine(folder,"model-library-"+Guid.NewGuid().ToString("N"));
+            Invoke(editor,"SaveItemToLibrary",photoId,libraryDir);
+            var savedModel=Directory.GetFiles(libraryDir,"*.glb").Single();
+            int beforeLibraryImport=GetProject(editor).Items.Count;
+            Invoke(editor,"ImportLibraryModel",savedModel);
+            if(GetProject(editor).Items.Count!=beforeLibraryImport+1||GetProject(editor).Items.Last().Name!=GetProject(editor).Items.First(x=>x.Id==photoId).Name||
+                Math.Abs(GetProject(editor).Items.Last().Width-importedModel.Width)>.01f)
+                throw new Exception("Saved library model was not available for reuse.");
+            var catalogGlb=ProjectSettings.GlobalizePath("res://Assets/catalog-sofa-204.glb");
+            Invoke(editor,"ImportAsset",catalogGlb,"model");
+            var catalogModel=GetProject(editor).Items.Last();
+            if(Math.Abs(catalogModel.Width-2.04f)>.02f||Math.Abs(catalogModel.Height-.78f)>.02f||Math.Abs(catalogModel.Depth-.89f)>.02f)
+                throw new Exception("Imported GLB did not preserve its catalog dimensions.");
+            GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export and model library, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
