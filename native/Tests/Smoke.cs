@@ -33,7 +33,9 @@ public partial class Smoke : Node
             var photoId=data.Items.Last().Id;
             var itemNodes=(Dictionary<string,Node3D>)typeof(Main).GetField("_itemNodes",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
             var photoRoot=itemNodes[photoId];
-            if(!photoRoot.GetChildren().OfType<MeshInstance3D>().Any(mesh=>mesh.Mesh is ArrayMesh))throw new Exception("Photo silhouette was not generated.");
+            var photoSurfaces=photoRoot.GetChildren().OfType<MeshInstance3D>().Where(mesh=>mesh.Mesh is ArrayMesh).ToArray();
+            if(photoSurfaces.Length!=3||!photoSurfaces.Any(mesh=>mesh.Mesh.GetAabb().Position.Z<-.04f&&mesh.Mesh.GetAabb().Size.Z<.001f))
+                throw new Exception("Photo extrusion is missing its closed rear surface.");
             var cutout=Image.CreateEmpty(64,64,false,Image.Format.Rgba8);
             cutout.Fill(Colors.Transparent);
             for(int y=8;y<54;y++)for(int x=8;x<56;x++)
@@ -98,7 +100,7 @@ public partial class Smoke : Node
             if(!System.IO.File.Exists(glbPath)||document.AppendFromFile(glbPath,state)!=Error.Ok)
                 throw new Exception("Photo object GLB export failed.");
             var exported=document.GenerateScene(state) as Node3D;
-            if(exported==null||exported.FindChildren("*","MeshInstance3D",true,false).Count!=2)
+            if(exported==null||exported.FindChildren("*","MeshInstance3D",true,false).Count!=3)
                 throw new Exception("Exported GLB includes selection geometry or is missing the photo surfaces.");
             var textured=exported.FindChildren("*","MeshInstance3D",true,false).OfType<MeshInstance3D>().Any(mesh=>
                 mesh.Mesh!=null&&Enumerable.Range(0,mesh.Mesh.GetSurfaceCount()).Any(surface=>

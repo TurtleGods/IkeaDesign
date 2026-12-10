@@ -536,6 +536,14 @@ public partial class Main : Control
 				front.AddVertex(PhotoVertex(point,item,image.GetWidth(),image.GetHeight(),item.Depth/2));
 			}
 			root.AddChild(new MeshInstance3D { Mesh=front.Commit() });
+			var back=new SurfaceTool();
+			back.Begin(Mesh.PrimitiveType.Triangles);
+			back.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#b9bcb5"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
+			for(int i=0;i<triangles.Length;i+=3)
+			foreach(int index in new[]{triangles[i+2],triangles[i+1],triangles[i]})
+				back.AddVertex(PhotoVertex(outline[index],item,image.GetWidth(),image.GetHeight(),-item.Depth/2));
+			back.GenerateNormals();
+			root.AddChild(new MeshInstance3D { Mesh=back.Commit() });
 			var sides = new SurfaceTool();
 			sides.Begin(Mesh.PrimitiveType.Triangles);
 			sides.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#c7c9c3"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
