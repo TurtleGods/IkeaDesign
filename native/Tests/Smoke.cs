@@ -141,6 +141,9 @@ public partial class Smoke : Node
             if(Math.Abs(catalogModel.Width-2.04f)>.02f||Math.Abs(catalogModel.Height-.78f)>.02f||Math.Abs(catalogModel.Depth-.89f)>.02f)
                 throw new Exception("Imported GLB did not preserve its catalog dimensions.");
             GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export and model library, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
