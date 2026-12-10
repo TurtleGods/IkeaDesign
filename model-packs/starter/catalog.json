@@ -1,0 +1,19 @@
+{
+  "format": "homeform-model-pack-v1",
+  "name": "Starter furniture",
+  "models": [
+    {
+      "id": "micke-white-80354276-approx",
+      "name": "MICKE-style white desk 105 × 50 cm (approximate)",
+      "reference_url": "https://www.ikea.com.tw/zh/products/home-workspace/home-desks/micke-art-80354276",
+      "reference_product_code": "803.542.76",
+      "dimensions_m": [
+        1.05,
+        0.75,
+        0.5
+      ],
+      "file": "models/micke-white-80354276-approx.glb",
+      "accuracy": "visual approximation"
+    }
+  ]
+}

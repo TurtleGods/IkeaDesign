@@ -1,27 +1,55 @@
 using Godot;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Homeform;
 
 public static class PersonModel
 {
+    // Built by tools/build_character.py from MakeHuman CC0 assets, facing +Z.
+    // Standing: 0.578 x 1.70 x 0.324 m. Seated: soles at 0, underside of the thighs at SeatUnderside,
+    // back of the hips HipsBack behind the origin.
+    private const string StandingPath="res://Assets/character-suit-170.glb";
+    private const string SeatedPath="res://Assets/character-suit-170-sit.glb";
+    public const float SeatUnderside=.406f;
+    public const float HipsBack=.104f;
+    private static readonly Dictionary<string,PackedScene?> Scenes=new();
+
     public static Node3D Create(ItemData person)
     {
-        var root=new Node3D { Name="Person170",Scale=new Vector3(person.Width/.56f,person.Height/1.70f,person.Depth/.32f) };
-        var shirt=new StandardMaterial3D { AlbedoColor=new Color(person.Color),Roughness=.9f };
-        var skin=new StandardMaterial3D { AlbedoColor=new Color("#bb9678"),Roughness=.9f };
-        var trousers=new StandardMaterial3D { AlbedoColor=new Color("#37474d"),Roughness=1 };
-        void Part(Mesh mesh,Vector3 position,Material material)
-            => root.AddChild(new MeshInstance3D { Mesh=mesh,Position=position,MaterialOverride=material });
-        Part(new SphereMesh { Radius=.11f,Height=.22f },new Vector3(0,1.59f,0),skin);
-        Part(new CylinderMesh { TopRadius=.055f,BottomRadius=.055f,Height=.12f },new Vector3(0,1.43f,0),skin);
-        Part(new CapsuleMesh { Radius=.15f,Height=.59f },new Vector3(0,1.10f,0),shirt);
-        Part(new BoxMesh { Size=new Vector3(.32f,.15f,.23f) },new Vector3(0,.79f,0),trousers);
-        foreach(float side in new[]{-1f,1f})
+        // The lofted stand-in keeps people visible if the imported model is unavailable.
+        if(Load(StandingPath) is not { } root) return PortraitCharacter.Create(person);
+        root.Name="RealisticSuit170";
+        root.Scale=new Vector3(person.Width/.578f,person.Height/1.70f,person.Depth/.324f);
+        return root;
+    }
+
+    // Seated figure placed so the underside of the thighs rests at seatTop (meters above the person's own origin).
+    public static Node3D CreateSeated(ItemData person,float seatTop)
+    {
+        if(Load(SeatedPath) is not { } root) return Create(person);
+        float scale=person.Height/1.70f;
+        root.Name="RealisticSuit170Seated";
+        root.Scale=Vector3.One*scale;
+        root.Position=new Vector3(0,seatTop-SeatUnderside*scale,0);
+        return root;
+    }
+
+    private static Node3D? Load(string path)
+    {
+        if(!Scenes.TryGetValue(path,out var scene))
+            Scenes[path]=scene=ResourceLoader.Exists(path) ? GD.Load<PackedScene>(path) : null;
+        if(scene?.Instantiate() is not Node3D root) return null;
+        foreach(var mesh in root.FindChildren("*","MeshInstance3D",true,false).OfType<MeshInstance3D>())
         {
-            Part(new CapsuleMesh { Radius=.05f,Height=.53f },new Vector3(side*.23f,1.08f,0),shirt);
-            Part(new SphereMesh { Radius=.05f,Height=.10f },new Vector3(side*.23f,.80f,0),skin);
-            Part(new CapsuleMesh { Radius=.07f,Height=.78f },new Vector3(side*.10f,.39f,0),trousers);
-            Part(new BoxMesh { Size=new Vector3(.12f,.08f,.24f) },new Vector3(side*.10f,.04f,.045f),trousers);
+            bool strands=mesh.Name.ToString() is "Hair" or "Eyebrows" or "Eyelashes";
+            for(int surface=0;surface<mesh.Mesh.GetSurfaceCount();surface++)
+            {
+                if(mesh.Mesh.SurfaceGetMaterial(surface) is not BaseMaterial3D material) continue;
+                // Alpha blending sorts badly on hair cards and is not needed on skin or cloth.
+                material.Transparency=strands ? BaseMaterial3D.TransparencyEnum.AlphaScissor : BaseMaterial3D.TransparencyEnum.Disabled;
+                if(strands){material.AlphaScissorThreshold=.35f;material.CullMode=BaseMaterial3D.CullModeEnum.Disabled;}
+            }
         }
         return root;
     }

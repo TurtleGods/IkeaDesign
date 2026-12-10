@@ -208,6 +208,7 @@ public partial class Main : Control
 	private void RebuildItems()
 	{
 		InvalidateWalkNavigation();
+		SyncSeatedPeople();
 		Clear(_itemRoot); _itemNodes.Clear();
 		foreach (var item in _project.Items) CreateItem(item);
 		if(_walkMode)
@@ -231,7 +232,7 @@ public partial class Main : Control
 		var w = item.Width; var d = item.Depth; var h = item.Height;
 		switch (item.Kind)
 		{
-			case "person": root.AddChild(PersonModel.Create(item)); break;
+			case "person": root.AddChild(BuildPerson(item)); break;
 			case "catalogsofa":
 				var catalogSofa = CatalogSofa.Create(item.Color);
 				catalogSofa.Scale = new Vector3(w/2.04f,h/.78f,d/.89f);
@@ -337,7 +338,7 @@ public partial class Main : Control
 			case "slidingdoor": BuildOpeningWall(root,item,false); break;
 			case "windowwall": BuildOpeningWall(root,item,true); break;
 			case "photo": BuildPhoto(root,item); break;
-			case "model": BuildModel(root,item); break;
+			case "model": BuildModel(root,item); AddFixtureLight(root,item); break;
 			default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
 		}
 		var hit = new StaticBody3D(); hit.SetMeta("item_id", item.Id); root.AddChild(hit);
@@ -673,7 +674,10 @@ public partial class Main : Control
 		{
 			_camera.Projection=Camera3D.ProjectionType.Perspective;
 			_camera.Fov=65;
-			_camera.Position=new Vector3(person.X,person.Y+person.Height*.93f,person.Z);
+			float eyeHeight = SeatOf(person) is { } seat
+				? SeatTop(seat) + .65f * person.Height / 1.70f
+				: person.Height * .93f;
+			_camera.Position=new Vector3(person.X,person.Y+eyeHeight,person.Z);
 			_camera.Rotation=new Vector3(_walkPitch,_walkYaw,0);
 			return;
 		}
@@ -699,6 +703,7 @@ public partial class Main : Control
 	{
 		if(HandleUndoKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleSaveKey(input)){GetViewport().SetInputAsHandled();return;}
+		if(HandleDeleteKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleNavigationKey(input)){GetViewport().SetInputAsHandled();return;}
 		if (!_dragging && _draggingRoomSurface==null && !_orbiting && !_panning) return;
 		bool release = input is InputEventMouseButton button && !button.Pressed

@@ -43,7 +43,7 @@ public partial class Main
         _walkButton.Text=_walkMode ? "結束漫遊" : "漫遊";
         UpdateViewButtons();
         _navigationHint.Text=_placingPerson ? "點一下空的地板放置 170 cm 人物 · Esc 取消"
-            : _walkMode ? "WASD／方向鍵行走 · 點地板移動 · 右鍵拖曳轉動視角 · Esc 結束"
+            : _walkMode ? "WASD／方向鍵行走 · X 坐下／起身 · 點地板移動 · 右鍵拖曳轉動視角 · Esc 結束"
             : "左鍵拖曳物件 · 中鍵拖曳平移 · 右鍵拖曳環繞 · 滾輪縮放";
     }
 
@@ -84,6 +84,7 @@ public partial class Main
 
     private void EnterWalk(ItemData person)
     {
+        if(!string.IsNullOrEmpty(person.SeatId)) { StandUp(person,false); RebuildItems(); }
         InvalidateWalkNavigation();
         if(!Navigation(person.Height,Math.Max(.12f,person.Width*.4f)).CanStand(new Vector2(person.X,person.Z)))
         {
@@ -134,6 +135,16 @@ public partial class Main
             UpdateNavigationHint();
             return true;
         }
+        if(code==Key.X && key.Pressed && !key.Echo && !key.CtrlPressed && !key.AltPressed
+            && _walkMode && _viewportHost.HasFocus() && ActivePerson is { } sitter)
+        {
+            _walkPath.Clear();
+            _movementKeys.Clear();
+            if(SeatOf(sitter) == null) SitOnNearestSeat(sitter);
+            else StandUp(sitter);
+            UpdateNavigationHint();
+            return true;
+        }
         if(code is not (Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right)) return false;
         if(!key.Pressed)
         {
@@ -141,6 +152,7 @@ public partial class Main
             if(_movementKeys.Count==0) BreakUndoMerge();
         }
         if(!_walkMode || !_viewportHost.HasFocus()) return false;
+        if(ActivePerson is { } seatedPerson && SeatOf(seatedPerson) != null) return true;
         if(key.Pressed)
         {
             if(_movementKeys.Count==0) BreakUndoMerge();
@@ -222,7 +234,7 @@ public partial class Main
     {
         if(!CanPlacePersonAt(screen) || !FloorPoint(screen,out var position))
         { _status.Text="請為人物選擇空的地板位置。";return; }
-        var person=new ItemData { Kind="person",Name="人物 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#527d91" };
+        var person=new ItemData { Kind="person",Name="人物 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#161c24" };
         _project.Items.Add(person);
         _selectedId=person.Id;
         _placingPerson=false;
@@ -232,7 +244,7 @@ public partial class Main
 
     public override void _PhysicsProcess(double delta)
     {
-        if(!_walkMode || ActivePerson is not { } person || !_viewportHost.HasFocus()) return;
+        if(!_walkMode || ActivePerson is not { } person || !_viewportHost.HasFocus() || SeatOf(person) != null) return;
         float Side(Key first,Key second) => _movementKeys.Contains(first) || _movementKeys.Contains(second) ? 1 : 0;
         var input=new Vector2(Side(Key.D,Key.Right)-Side(Key.A,Key.Left),Side(Key.W,Key.Up)-Side(Key.S,Key.Down));
         float step=1.4f*(float)Math.Min(delta,.1);

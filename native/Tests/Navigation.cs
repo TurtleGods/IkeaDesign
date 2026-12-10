@@ -52,7 +52,7 @@ public partial class Navigation : Node
             if(Math.Abs(person.Height-1.70f)>.001f || new Vector2(person.X-floorPoint.X,person.Z-floorPoint.Z).Length()>.02f)
                 throw new Exception("Person placement did not match the clicked floor position.");
             var nodes=Field<Dictionary<string,Node3D>>(editor,"_itemNodes");
-            if(nodes[person.Id].GetChild<Node3D>(0).GetChildCount()<10) throw new Exception("Humanoid geometry is missing.");
+            if(nodes[person.Id].GetChild<Node3D>(0).FindChildren("*","MeshInstance3D",true,false).Count<6) throw new Exception("Humanoid geometry is missing.");
             Invoke(editor,"EnterWalk",person);
             if(!Field<bool>(editor,"_walkMode") || nodes[person.Id].Visible || Math.Abs(camera.Position.Y-1.581f)>.001f)
                 throw new Exception("Eye-level mode failed.");

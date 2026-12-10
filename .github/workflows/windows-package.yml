@@ -48,6 +48,8 @@ jobs:
         run: dotnet build native/Homeform.csproj
       - name: Build local AI test helper
         run: dotnet build tests/FakeAiGenerator/FakeAiGenerator.csproj
+      - name: Verify manually built furniture pack
+        run: python tools/build_model_pack.py --check
       - name: Import Godot project resources
         shell: pwsh
         run: |
@@ -96,4 +98,9 @@ jobs:
         with:
           name: Homeform-Windows-x86_64
           path: release/Homeform-Windows.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homeform-Starter-Model-Pack
+          path: model-packs/starter/Homeform-Starter-Model-Pack.zip
           if-no-files-found: error

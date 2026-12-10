@@ -62,6 +62,12 @@ public sealed class ItemData
 	public float Brightness { get; set; } = 2.0f;
 	public float LightRange { get; set; } = 5.0f;
 	public bool CastShadows { get; set; }
+	// Imported models can act as light fixtures; built-in lights always shine and use Color instead.
+	public bool EmitsLight { get; set; }
+	// A seated person names the chair, sofa or bed they sit on and where along its width.
+	public string SeatId { get; set; } = "";
+	public float SeatOffset { get; set; }
+	public string LightColor { get; set; } = "#fff0d5";
 	public float OpeningWidth { get; set; } = .9f;
 	public float OpeningHeight { get; set; } = 2.1f;
 	public float SillHeight { get; set; } = .85f;

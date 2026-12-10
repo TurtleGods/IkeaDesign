@@ -295,7 +295,7 @@ public partial class Main
 			_right.AddChild(Gap(14));
 			var keys = Card(_right);
 			keys.AddChild(Caption("滑鼠與鍵盤"));
-			foreach (var (action, gesture) in new[] { ("選取與移動", "左鍵拖曳"), ("平移畫面", "中鍵拖曳"), ("3D 環繞", "右鍵拖曳"), ("縮放", "滾輪"), ("復原", "Ctrl+Z"), ("儲存", "Ctrl+S") })
+			foreach (var (action, gesture) in new[] { ("選取與移動", "左鍵拖曳"), ("平移畫面", "中鍵拖曳"), ("3D 環繞", "右鍵拖曳"), ("縮放", "滾輪"), ("復原", "Ctrl+Z"), ("刪除物件", "Delete"), ("儲存", "Ctrl+S") })
 			{
 				var line = Row(keys);
 				var what = Text(action, 12, false, Ink2); what.SizeFlagsHorizontal = SizeFlags.ExpandFill; what.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -328,6 +328,11 @@ public partial class Main
 		{
 			_right.AddChild(Wide(Action("進入視線高度視角", () => EnterWalk(item), "PrimaryButton", "eye")));
 			_right.AddChild(Note("預設身高 1.70 m，視線高度為身高的 93%。進入前請先放在空的地板上。"));
+			if (string.IsNullOrEmpty(item.SeatId))
+				_right.AddChild(Wide(Action("坐到最近的座位", () => SitOnNearestSeat(item))));
+			else
+				_right.AddChild(Wide(Action("站起來", () => StandUp(item))));
+			_right.AddChild(Note("人物會坐在最近的椅子、沙發或床上，並依座面高度調整位置。"));
 		}
 		var name = new LineEdit { Text = item.Name, CustomMinimumSize = new Vector2(0, 32) };
 		TrackHistoryControl(name);
@@ -381,14 +386,28 @@ public partial class Main
 		{
 			Section(_right, "燈光");
 			var lighting = Row(_right);
-			Number(lighting, "亮度", item.Brightness, 0, 10, .1, v => UpdateItem(item, i => i.Brightness = (float)v), "");
+			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
 			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
 			ColorField(_right, "燈光顏色", item.Color, c => UpdateItem(item, i => i.Color = c));
 			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
 			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
 			_right.AddChild(shadows);
 		}
-		else if (item.Kind != "photo" && item.Kind != "model")
+		else if (item.Kind == "model")
+		{
+			Section(_right, "燈光");
+			var emits = new CheckBox { Text = "作為燈具發光", ButtonPressed = item.EmitsLight, TooltipText = "讓這個匯入的模型像燈具一樣照亮房間。需開啟上方的「室內燈光」才看得到。" };
+			emits.Toggled += value => UpdateItem(item, i => i.EmitsLight = value);
+			_right.AddChild(emits);
+			var lighting = Row(_right);
+			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
+			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
+			ColorField(_right, "燈光顏色", item.LightColor, c => UpdateItem(item, i => i.LightColor = c));
+			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
+			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
+			_right.AddChild(shadows);
+		}
+		else if (item.Kind != "photo")
 		{
 			Section(_right, "外觀");
 			ColorField(_right, "表面顏色", item.Color, c => UpdateItem(item, i => i.Color = c));
@@ -408,7 +427,7 @@ public partial class Main
 		var export = Wide(Action("匯出 GLB", () => { _pendingExportId = item.Id; OpenDialog("model-export"); }, "Button", "export"));
 		export.TooltipText = "把這個物件存成獨立的 .glb 模型";
 		reuse.AddChild(export);
-		_right.AddChild(Wide(Action("移除物件", () => { _project.Items.Remove(item); _selectedId = null; RebuildItems(); ShowObjects(); MarkDirty(); }, "DangerButton", "trash")));
+		_right.AddChild(Wide(Action("移除物件", () => RemoveItem(item), "DangerButton", "trash")));
 	}
 
 	private void ShowRoomSurfaceInspector(string surface)

@@ -28,6 +28,10 @@ The Windows and macOS CI packages include a self-contained copy of the third-par
 
 Modelado's `object` command uses TripoSR and downloads roughly 1.9 GB of model files on first use. Homeform asks before starting it. On Windows, Modelado can use a discrete DirectML GPU; its macOS CLI currently uses the CPU. The RX480 has not been tested here. The integration was developed against [Modelado revision `2c9445c`](https://github.com/alegauss/modelado/commit/2c9445c1027be1fe34244089f4c2719258113950). A single view still cannot prove the true shape of hidden surfaces, so inspect the result before using it for precise work.
 
+## Manually built furniture pack
+
+The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Extract the pack ZIP and import its GLB through **匯入 GLB 模型**. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
+
 ## Run from source
 
 Install the **Godot 4.7.2 .NET editor** and the **.NET 8 SDK**, then open `native/project.godot` and press F6/F5. On this development machine, a portable Godot editor was downloaded into `.tools/` and can be launched with:
@@ -60,7 +64,7 @@ The interface is in Traditional Chinese.
 - Right drag in the 3D viewport to orbit.
 - Scroll to zoom.
 - Choose **新增 → 空白房間** for an empty rectangular room or **新增 → B9 範例平面圖** to reset the sample plan.
-- Choose **漫遊** (walk), place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
+- Choose **漫遊** (walk), place a person on the floor, then use WASD or arrow keys. Near a chair, sofa, or bed, press X to sit and X again to stand. Click a reachable floor point to walk there; press Esc to exit.
 - Use **復原** or Ctrl+Z to reverse edits, and **儲存** or Ctrl+S to save.
 - Use the left panel tabs (**房間**, **物件**, **匯入**) to build the scene, and the right panel for exact measurements and light controls. The status bar shows the latest message and the mouse controls for the current mode.
 - Select an object and choose **匯出 GLB** to save a standalone model file for another project or application.
