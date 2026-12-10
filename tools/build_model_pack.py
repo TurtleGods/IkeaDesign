@@ -199,6 +199,8 @@ def main():
         for path in files:
             info = zipfile.ZipInfo("Homeform-Starter-Model-Pack/" + path.relative_to(PACK).as_posix(),
                                    date_time=(2020, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             # Canonical line endings keep checksums identical on Windows/macOS/Linux.
             content = path.read_text(encoding="utf-8").encode("utf-8") if path.suffix in {".json", ".md"} else path.read_bytes()
