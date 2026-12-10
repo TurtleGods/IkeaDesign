@@ -28,6 +28,7 @@ public partial class Main : Control
 	private Node3D _itemRoot = null!;
 	private Camera3D _camera = null!;
 	private FileDialog _fileDialog = null!;
+	private string? _pendingExportId;
 	private HttpRequest _imageRequest = null!;
 	private LineEdit? _imageUrlInput;
 	private Uri? _pendingImageUrl;
@@ -849,6 +850,7 @@ public partial class Main : Control
 			_right.AddChild(Text("Shadows use more GPU time; leave off for faster editing.",10,false,_muted));
 		}
 		else if(item.Kind!="photo"&&item.Kind!="model") ColorField(_right,"Finish",item.Color,c=>UpdateItem(item,i=>i.Color=c));
+		_right.AddChild(Action("Export object as GLB",()=>{_pendingExportId=item.Id;OpenDialog("model-export");}));
 		_right.AddChild(Action("Remove object",()=>{_project.Items.Remove(item);_selectedId=null;RebuildItems();ShowObjects();MarkDirty();}));
 	}
 
@@ -1001,9 +1003,9 @@ public partial class Main : Control
 	private void OpenDialog(string purpose)
 	{
 		_pendingImport=purpose;
-		_fileDialog.FileMode=purpose=="project-save"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; Images"},"model"=>new[]{"*.glb ; GLB models"},_=>new[]{"*.homeform.json,*.json ; Homeform projects"}};
-		_fileDialog.Title=purpose switch {"photo"=>"Import product photo","model"=>"Import GLB model","project-open"=>"Open home project",_=>"Save home project"};
+		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
+		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; Images"},"model" or "model-export"=>new[]{"*.glb ; GLB models"},_=>new[]{"*.homeform.json,*.json ; Homeform projects"}};
+		_fileDialog.Title=purpose switch {"photo"=>"Import product photo","model"=>"Import GLB model","model-export"=>"Export selected object as GLB","project-open"=>"Open home project",_=>"Save home project"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -1015,11 +1017,45 @@ public partial class Main : Control
 			{
 				case "photo": ImportAsset(path,"photo");break;
 				case "model": ImportAsset(path,"model");break;
+				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
 				case "project-open": LoadProject(path);break;
 				case "project-save": SaveProject(path);break;
 			}
 		}
 		catch(Exception ex){_status.Text="Error: "+ex.Message;GD.PushError(ex.ToString());}
+	}
+
+	private void ExportItem(string id,string path)
+	{
+		if(!_itemNodes.TryGetValue(id,out var source))throw new IOException("Selected object no longer exists.");
+		if(!path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase))path+=".glb";
+		var scene=new Node3D { Name="HomeformObject" };
+		try
+		{
+			if(CopyVisuals(source,scene)==0)throw new IOException("Selected object has no 3D geometry.");
+			var document=new GltfDocument();var state=new GltfState();
+			if(document.AppendFromScene(scene,state)!=Error.Ok || document.WriteToFilesystem(state,path)!=Error.Ok)
+				throw new IOException("Could not export GLB model.");
+			_status.Text="Object exported";
+		}
+		finally{scene.Free();}
+	}
+
+	private static int CopyVisuals(Node3D source,Node3D destination)
+	{
+		int count=0;
+		foreach(Node child in source.GetChildren())
+		{
+			if(child is not Node3D visual || child is StaticBody3D or Light3D or Camera3D || child.Name=="SelectionOutline")continue;
+			Node3D copy=visual is MeshInstance3D mesh
+				? new MeshInstance3D { Mesh=mesh.Mesh,MaterialOverride=mesh.MaterialOverride }
+				: new Node3D();
+			copy.Name=visual.Name;copy.Transform=visual.Transform;
+			destination.AddChild(copy);
+			if(copy is MeshInstance3D)count++;
+			count+=CopyVisuals(visual,copy);
+		}
+		return count;
 	}
 
 	private void ImportAsset(string path,string kind)

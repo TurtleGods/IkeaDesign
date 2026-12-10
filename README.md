@@ -14,6 +14,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Import a local product photo. A clear or transparent background produces an extruded outline that preserves concave shapes; other photos become a textured 3D size proxy. Both can be resized.
 - Paste a direct PNG, JPEG or WebP image URL from a furniture site to import it. A product page URL itself is not an image URL.
 - Import a local `.glb` model with its real 3D geometry.
+- Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
 - Add a 204 cm sofa model from the catalog.
 - Switch between a perspective view and a top down floor plan.
 - Place a 170 cm person and walk through the plan using keyboard controls or a floor click. Sliding doors block movement until opened.
@@ -53,6 +54,7 @@ The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was b
 - Choose **Walk**, place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
 - Use **Undo** or Ctrl+Z to reverse edits.
 - Use the right side panel for exact measurements and light controls.
+- Select an object and choose **Export object as GLB** to add it to your own reusable model library.
 
 The light brightness and range controls change GPU rendering. Shadows are optional and off by default; no lighting physics solver is involved.
 

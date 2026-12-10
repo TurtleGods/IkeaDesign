@@ -90,7 +90,24 @@ public partial class Smoke : Node
             Invoke(editor,"SaveProject",savePath);
             Invoke(editor,"LoadProject",savePath);
             if(GetProject(editor).Items.Last().Kind!="catalogsofa")throw new Exception("Catalog sofa reload failed.");
-            GD.Print("Homeform smoke passed: concave photo extrusion, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
+            Invoke(editor,"SelectItem",photoId);
+            var glbPath=Path.Combine(folder,"photo-object.glb");
+            Invoke(editor,"ExportItem",photoId,glbPath);
+            var state=new GltfState();
+            var document=new GltfDocument();
+            if(!System.IO.File.Exists(glbPath)||document.AppendFromFile(glbPath,state)!=Error.Ok)
+                throw new Exception("Photo object GLB export failed.");
+            var exported=document.GenerateScene(state) as Node3D;
+            if(exported==null||exported.FindChildren("*","MeshInstance3D",true,false).Count!=2)
+                throw new Exception("Exported GLB includes selection geometry or is missing the photo surfaces.");
+            var textured=exported.FindChildren("*","MeshInstance3D",true,false).OfType<MeshInstance3D>().Any(mesh=>
+                mesh.Mesh!=null&&Enumerable.Range(0,mesh.Mesh.GetSurfaceCount()).Any(surface=>
+                    mesh.Mesh.SurfaceGetMaterial(surface) is StandardMaterial3D material && material.AlbedoTexture!=null));
+            if(!textured)throw new Exception("Exported photo GLB lost its image texture.");
+            exported.Free();
+            Invoke(editor,"ImportAsset",glbPath,"model");
+            if(GetProject(editor).Items.Last().Kind!="model")throw new Exception("Exported GLB could not be reused.");
+            GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
             GetTree().Quit(0);
         }
         catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
