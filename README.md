@@ -46,7 +46,7 @@ The `release` directory contains a Windows build and a Universal 2 macOS ZIP. Th
 
 After exporting the Windows preset into `release`, run `./package-windows.ps1` to rebuild the Windows ZIP without Godot's temporary export files.
 
-The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was built on Windows and has not yet been run on either Mac. It is not signed or notarized. The repository includes a macOS CI workflow for source tests on both architectures; packaged builds still need a Mac launch test and signing before distribution.
+The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The local ZIP in `release` was built on Windows. The [macOS CI workflow](.github/workflows/mac-smoke.yml) independently exports the Universal 2 app on a Mac, runs the editor tests and launches the packaged app on both Intel and Apple Silicon runners. Its Apple Silicon job uploads the exported ZIP as a workflow artifact. Builds are not signed or notarized, so public distribution still needs Apple signing and notarization.
 
 ## Controls
 
