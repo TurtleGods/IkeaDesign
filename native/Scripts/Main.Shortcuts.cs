@@ -24,7 +24,7 @@ public partial class Main
 	private void AddFixtureLight(Node3D root, ItemData item)
 	{
 		if (!item.EmitsLight) return;
-		root.AddChild(new OmniLight3D { Name = "FixtureLight", Position = new Vector3(0, item.Height * .5f, 0), LightColor = new Color(item.LightColor),
+		root.AddChild(new OmniLight3D { Name = "FixtureLight", Position = new Vector3(0, item.Height * .5f, 0), LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item)),
 			LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled });
 	}
 

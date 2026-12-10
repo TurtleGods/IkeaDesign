@@ -324,11 +324,12 @@ public partial class Main : Control
 				foreach(float y in new[] {.05f,h*.34f,h*.67f,h-.04f}) Box(root,new Vector3(w,.07f,d),new Vector3(0,y,0),item.Color);
 				break;
 			case "light":
+				var lightColor=LightTemperature.ColorFor(LightTemperature.Resolve(item));
 				Box(root,new Vector3(w,.07f,d),new Vector3(0,h-.035f,0),"#e2e3df");
 				var bulb = new MeshInstance3D { Mesh = new SphereMesh { Radius = Math.Min(w,d)*.35f, Height = Math.Min(w,d)*.7f }, Position = new Vector3(0,h-.13f,0) };
-				bulb.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(item.Color), EmissionEnabled = _roomLightsEnabled, Emission = new Color(item.Color), EmissionEnergyMultiplier = item.Brightness };
+				bulb.MaterialOverride = new StandardMaterial3D { AlbedoColor = lightColor, EmissionEnabled = _roomLightsEnabled, Emission = lightColor, EmissionEnergyMultiplier = item.Brightness };
 				root.AddChild(bulb);
-				var light = new OmniLight3D { Position = new Vector3(0,h-.25f,0), LightColor = new Color(item.Color), LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled };
+				var light = new OmniLight3D { Position = new Vector3(0,h-.25f,0), LightColor = lightColor, LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled };
 				root.AddChild(light);
 				break;
 			case "wall":
@@ -633,6 +634,7 @@ public partial class Main : Control
 	{
 		var dimensions=kind switch {"floorzone"=>new Vector3(2.4f,.04f,2.4f),"ceilingpanel"=>new Vector3(2.4f,.06f,2.4f),"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
 		var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z,Y=kind=="ceilingpanel"?_project.Room.Height:0 };
+		if(kind=="light") item.ColorTemperatureKelvin=LightTemperature.DefaultKelvin;
 		if(kind=="catalogsofa"){item.Width=2.04f;item.Depth=.89f;item.Height=.78f;item.Color="#a18c76";}
 		if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
 		if(kind=="floorzone")item.Color=_project.Room.FloorColor;
@@ -898,6 +900,7 @@ public partial class Main : Control
 	{
 		if(!System.IO.File.Exists(path))throw new IOException("檔案不存在。");
 		var item=new ItemData { Kind=kind,Name=Path.GetFileNameWithoutExtension(path),AssetPath=path,Width=1.2f,Depth=kind=="photo"?.12f:1.2f,Height=1.2f };
+		if(kind=="model") item.ColorTemperatureKelvin=LightTemperature.DefaultKelvin;
 		if(kind=="photo")
 		{
 			var image=Image.LoadFromFile(path);
@@ -1044,6 +1047,7 @@ public partial class Main : Control
 			throw new IOException("專案含有無效的物件。");
 		var folder=Path.GetDirectoryName(path)!;
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
+		LightTemperature.Normalize(data);
 		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_selectedRoomSurface=null;_draggingRoomSurface=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
 	}
 }

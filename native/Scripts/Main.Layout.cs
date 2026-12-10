@@ -1,4 +1,5 @@
 using Godot;
+using Homeform;
 using System;
 using System.Linq;
 
@@ -334,6 +335,24 @@ public partial class Main
 		TrackHistoryControl(input.GetLineEdit());
 		input.ValueChanged += v => RunHistoryEdit("number:" + input.GetInstanceId(), () => changed(v));
 		Field(parent, title, input);
+	}
+
+	private void LightTemperatureField(Container parent,ItemData item)
+	{
+		var input=new OptionButton { CustomMinimumSize=new Vector2(0,32),SizeFlagsHorizontal=SizeFlags.ExpandFill };
+		int selected=LightTemperature.Resolve(item);
+		foreach(int kelvin in LightTemperature.Presets)
+		{
+			string label=kelvin switch { 2700=>"暖黃光",3000=>"暖白光",4000=>"自然光",5000=>"白光",_=>"冷白光" };
+			input.AddItem($"{kelvin} K · {label}",kelvin);
+			if(kelvin==selected) input.Select(input.ItemCount-1);
+		}
+		input.ItemSelected+=index=>
+		{
+			BreakUndoMerge();
+			UpdateItem(item,i=>i.ColorTemperatureKelvin=input.GetItemId((int)index));
+		};
+		Field(parent,"色溫",input);
 	}
 
 	private void ColorField(Container parent, string title, string value, Action<string> changed)

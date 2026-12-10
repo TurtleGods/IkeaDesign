@@ -393,7 +393,7 @@ public partial class Main
 			var lighting = Row(_right);
 			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
 			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
-			ColorField(_right, "燈光顏色", item.Color, c => UpdateItem(item, i => i.Color = c));
+			LightTemperatureField(_right,item);
 			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
 			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
 			_right.AddChild(shadows);
@@ -407,7 +407,7 @@ public partial class Main
 			var lighting = Row(_right);
 			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
 			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
-			ColorField(_right, "燈光顏色", item.LightColor, c => UpdateItem(item, i => i.LightColor = c));
+			LightTemperatureField(_right,item);
 			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
 			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
 			_right.AddChild(shadows);

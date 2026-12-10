@@ -13,7 +13,7 @@ public sealed class HomeProject
 		new ItemData { Kind = "sofa", Name = "沙發", X = -1.1f, Z = .8f, Width = 2.0f, Depth = .9f, Height = .78f, Color = "#8b9a90" },
 		new ItemData { Kind = "table", Name = "茶几", X = -.8f, Z = -.4f, Width = 1.2f, Depth = .7f, Height = .42f, Color = "#9e7657" },
 		new ItemData { Kind = "cabinet", Name = "廚櫃", X = 1.35f, Z = -1.45f, Width = 2.0f, Depth = .6f, Height = .9f, Color = "#b9b7a4" },
-		new ItemData { Kind = "light", Name = "吸頂燈", X = 0, Z = 0, Width = .24f, Depth = .24f, Height = 2.6f, Color = "#fff0d5", Brightness = 2.0f, LightRange = 5.0f }
+		new ItemData { Kind = "light", Name = "吸頂燈", X = 0, Z = 0, Width = .24f, Depth = .24f, Height = 2.6f, ColorTemperatureKelvin = LightTemperature.DefaultKelvin, Brightness = 2.0f, LightRange = 5.0f }
 	};
 }
 
@@ -62,7 +62,8 @@ public sealed class ItemData
 	public float Brightness { get; set; } = 2.0f;
 	public float LightRange { get; set; } = 5.0f;
 	public bool CastShadows { get; set; }
-	// Imported models can act as light fixtures; built-in lights always shine and use Color instead.
+	public int? ColorTemperatureKelvin { get; set; }
+	// Imported models can act as light fixtures. Legacy RGB fields support old project files.
 	public bool EmitsLight { get; set; }
 	// A seated person names the chair, sofa or bed they sit on and where along its width.
 	public string SeatId { get; set; } = "";
