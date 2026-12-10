@@ -47,6 +47,16 @@ public partial class Smoke : Node
             if(!outlined||outline.Length<6||Geometry2D.IsPointInPolygon(new Vector2(32,20),outline)||
                 !Geometry2D.IsPointInPolygon(new Vector2(13,20),outline))
                 throw new Exception("Photo outline lost the concave cutout.");
+            using var productWithShadow=Image.CreateEmpty(64,64,false,Image.Format.Rgba8);
+            productWithShadow.Fill(new Color(.97f,.97f,.97f));
+            for(int y=15;y<51;y++)for(int x=8;x<51;x++)
+                productWithShadow.SetPixel(x,y,new Color(.85f,.81f,.76f));
+            for(int y=40;y<51;y++)for(int x=51;x<64;x++)
+                productWithShadow.SetPixel(x,y,new Color(.65f,.65f,.65f));
+            var shadowArgs=new object?[]{productWithShadow,null,null};
+            if(!(bool)typeof(Main).GetMethod("TryPhotoOutline",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,shadowArgs)! ||
+                ((Vector2[])shadowArgs[1]!).Max(point=>point.X)>54)
+                throw new Exception("Product photo outline includes the neutral floor shadow.");
             var productPage = new Uri("https://www.ikea.com/us/en/p/example/");
             var productHtml = Encoding.UTF8.GetBytes("<html><head><meta content='/images/product.jpg?size=large&amp;bg=white' property='og:image'></head></html>");
             if(!ProductImagePage.TryFindImageUrl(productPage,productHtml,out var productImage) ||

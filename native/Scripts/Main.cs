@@ -585,14 +585,27 @@ public partial class Main : Control
 		using var sample=(Image)image.Duplicate();
 		if(maskWidth!=width||maskHeight!=height)sample.Resize(maskWidth,maskHeight,Image.Interpolation.Bilinear);
 		using var maskImage=Image.CreateEmpty(maskWidth,maskHeight,false,Image.Format.Rgba8);
-		int foreground=0;
+		int foreground=0,coloredForeground=0;
+		float backgroundChroma=ColorChroma(background);
 		for(int y=0;y<maskHeight;y++)for(int x=0;x<maskWidth;x++)
 		{
 			var pixel=sample.GetPixel(x,y);
-			bool isForeground=transparent?pixel.A>.45f:ColorDistance(pixel,background)>.16f;
-			if(isForeground){maskImage.SetPixel(x,y,Colors.White);foreground++;}
+			if(transparent ? pixel.A>.45f : ColorDistance(pixel,background)>.16f)
+			{
+				foreground++;
+				if(Mathf.Abs(ColorChroma(pixel)-backgroundChroma)>.04f)coloredForeground++;
+			}
 		}
-		if(foreground<12||foreground>maskWidth*maskHeight*.93f)return false;
+		bool useColor=!transparent&&coloredForeground>=Math.Max(12,foreground*.25f);
+		int selected=0;
+		for(int y=0;y<maskHeight;y++)for(int x=0;x<maskWidth;x++)
+		{
+			var pixel=sample.GetPixel(x,y);
+			bool isForeground=transparent?pixel.A>.45f:ColorDistance(pixel,background)>.16f&&
+				(!useColor||Mathf.Abs(ColorChroma(pixel)-backgroundChroma)>.04f);
+			if(isForeground){maskImage.SetPixel(x,y,Colors.White);selected++;}
+		}
+		if(selected<12||selected>maskWidth*maskHeight*.93f)return false;
 		using var bitmap=new Bitmap();
 		bitmap.CreateFromImageAlpha(maskImage,.45f);
 		var polygons=bitmap.OpaqueToPolygons(new Rect2I(0,0,maskWidth,maskHeight),1.1f);
@@ -618,6 +631,9 @@ public partial class Main : Control
 
 	private static float ColorDistance(Color a,Color b)
 		=> Mathf.Sqrt(Mathf.Pow(a.R-b.R,2)+Mathf.Pow(a.G-b.G,2)+Mathf.Pow(a.B-b.B,2));
+
+	private static float ColorChroma(Color color)
+		=> Mathf.Max(color.R,Mathf.Max(color.G,color.B))-Mathf.Min(color.R,Mathf.Min(color.G,color.B));
 
 	private void BuildModel(Node3D root, ItemData item)
 	{
