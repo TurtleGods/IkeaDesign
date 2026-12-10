@@ -8,10 +8,11 @@ using System.Text.Json;
 public partial class Main
 {
     private const int UndoLimit=100;
-    private sealed record ProjectSnapshot(string Json,string? SelectedId);
+    private sealed record ProjectSnapshot(string Json,string? SelectedId,string? RoomSurface);
     private readonly List<ProjectSnapshot> _undoSteps=new();
     private string? _historyState;
     private string? _historySelection;
+    private string? _historyRoomSurface;
     private string? _savedHistoryState;
     private string? _lastMergeGroup;
     private string? _changeGroup;
@@ -24,6 +25,7 @@ public partial class Main
         _undoSteps.Clear();
         _historyState=JsonSerializer.Serialize(_project);
         _historySelection=_selectedId;
+        _historyRoomSurface=_selectedRoomSurface;
         _savedHistoryState=saved ? _historyState : null;
         BreakUndoMerge();
         UpdateUndoButton();
@@ -46,16 +48,18 @@ public partial class Main
         {
             _historyState=state;
             _historySelection=_selectedId;
+            _historyRoomSurface=_selectedRoomSurface;
             return;
         }
         if(state==_historyState) return;
         var group=_changeGroup;
         if(group==null && _dragging) group="drag:"+_selectedId;
+        if(group==null && _draggingRoomSurface!=null) group="room-drag:"+_draggingRoomSurface;
         if(group==null && _walkMode) group="walk:"+_activePersonId;
         bool merge=group!=null && group==_lastMergeGroup && _undoSteps.Count>0;
         if(!merge)
         {
-            _undoSteps.Add(new ProjectSnapshot(_historyState,_historySelection));
+            _undoSteps.Add(new ProjectSnapshot(_historyState,_historySelection,_historyRoomSurface));
             if(_undoSteps.Count>UndoLimit) _undoSteps.RemoveAt(0);
         }
         else if(_undoSteps[^1].Json==state)
@@ -65,6 +69,7 @@ public partial class Main
         }
         _historyState=state;
         _historySelection=_selectedId;
+        _historyRoomSurface=_selectedRoomSurface;
         _lastMergeGroup=group;
         UpdateUndoButton();
     }
@@ -113,13 +118,17 @@ public partial class Main
         try
         {
             _dragging=false;
+            _resizeDrag=null;
+            _draggingRoomSurface=null;
             _orbiting=false;
             _panning=false;
             _placingPerson=false;
             _walkPath.Clear();
             _movementKeys.Clear();
+            _cameraOffset+=new Vector3(_project.Room.CenterX-restored.Room.CenterX,0,_project.Room.CenterZ-restored.Room.CenterZ);
             _project=restored;
             _selectedId=restored.Items.Any(i=>i.Id==snapshot.SelectedId) ? snapshot.SelectedId : null;
+            _selectedRoomSurface=restored.Room.UseDefaultShell ? snapshot.RoomSurface : null;
             if(ActivePerson==null) _walkMode=false;
             _projectName.Text=_project.Name;
             RebuildRoom();
@@ -134,6 +143,7 @@ public partial class Main
             UpdateNavigationHint();
             _historyState=snapshot.Json;
             _historySelection=_selectedId;
+            _historyRoomSurface=_selectedRoomSurface;
             _status.Text=_historyState==_savedHistoryState ? "已儲存" : "尚未儲存";
         }
         finally

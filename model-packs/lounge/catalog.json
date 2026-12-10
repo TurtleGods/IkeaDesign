@@ -1,0 +1,262 @@
+{
+  "format": "homeform-model-pack-v1",
+  "id": "homeform-lounge",
+  "version": "1.4.0",
+  "name": "居家家具套件",
+  "models": [
+    {
+      "id": "soft-sofa-charcoal-230",
+      "name": "深灰布面雙人沙發 230 cm",
+      "file": "models/soft-sofa-charcoal-230.glb",
+      "dimensions_m": [
+        2.3,
+        0.77,
+        0.99
+      ],
+      "sha256": "2ed0ffa3d00aff23ff02539de03f39c822c6e2e7338595f8f83a3e43bdd5f65c",
+      "properties": {
+        "type": "sofa",
+        "can_sit": true,
+        "seat_height_ratio": 0.564935064935065,
+        "seat_back_ratio": -0.22222222222222224,
+        "seat_width_ratio": 0.7652173913043478
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "corduroy-swivel-chair-orange-63",
+      "name": "橘色絨布後傾休閒椅 63 cm",
+      "file": "models/corduroy-swivel-chair-orange-63.glb",
+      "dimensions_m": [
+        0.63,
+        0.68,
+        0.75
+      ],
+      "sha256": "8dbdc9f8774cbaa8ddbb875b0ddff5bcbd0188a3bd9ca5a8400adf5db455b167",
+      "properties": {
+        "type": "chair",
+        "can_sit": true,
+        "seat_height_ratio": 0.6323529411764706,
+        "seat_back_ratio": -0.12666666666666668,
+        "seat_width_ratio": 1,
+        "seat_depth_ratio": 0.6266666666666666,
+        "seat_tilt_degrees": 8,
+        "seat_reference_height_depth_ratio": 0.9066666666666667
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "striped-rug-black-white-240x170",
+      "name": "黑白錯位條紋地毯 240 × 170 cm",
+      "file": "models/striped-rug-black-white-240x170.glb",
+      "dimensions_m": [
+        1.7,
+        0.006,
+        2.4
+      ],
+      "sha256": "39b951b729e52f062e9eba20c9c93de37f1257adf641ef63b14ee392ceb52f6e",
+      "properties": {
+        "type": "rug",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "floor-lamp-blue-182",
+      "name": "藍色折臂落地燈 182 cm",
+      "file": "models/floor-lamp-blue-182.glb",
+      "dimensions_m": [
+        0.806,
+        1.82,
+        0.28
+      ],
+      "sha256": "3ab2f0e466b1a7184b4a8a9d2efb889d9b9cba82102d458a8ef61db1a5ae37df",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 500,
+          "range_m": 3,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 55,
+          "position_ratio": [
+            -0.40074441687344914,
+            0.8972527472527472,
+            0
+          ]
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "round-table-oak-black-105",
+      "name": "木紋黑腳圓桌 105 cm",
+      "file": "models/round-table-oak-black-105.glb",
+      "dimensions_m": [
+        1.05,
+        0.75,
+        1.05
+      ],
+      "sha256": "42ff5c636b558f043f2add97a699b2e6c7264645e78d60e094a3ef9dcfc167a4",
+      "properties": {
+        "type": "table",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "shell-chair-oak-black-52",
+      "name": "木質椅殼黑腳餐椅 52 cm",
+      "file": "models/shell-chair-oak-black-52.glb",
+      "dimensions_m": [
+        0.52,
+        0.85,
+        0.5
+      ],
+      "sha256": "050b006d33155b943c6586428a76389f70a8bb51ed8815c392007f611bf18eb6",
+      "properties": {
+        "type": "chair",
+        "can_sit": true,
+        "seat_height_ratio": 0.5176470588235295,
+        "seat_back_ratio": -0.34,
+        "seat_width_ratio": 0.8653846153846154,
+        "seat_depth_ratio": 0.79
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "tv-stand-white-open-160",
+      "name": "白色開放式電視櫃 160 cm",
+      "file": "models/tv-stand-white-open-160.glb",
+      "dimensions_m": [
+        1.6,
+        0.36,
+        0.35
+      ],
+      "sha256": "cfae304be8df95160cc495db5539ed070449e952695c0ed1418969e052ea7e1f",
+      "properties": {
+        "type": "tvstand",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "drawer-cabinet-white-wall-69",
+      "name": "白色上牆式三抽櫃 69 cm",
+      "file": "models/drawer-cabinet-white-wall-69.glb",
+      "dimensions_m": [
+        0.69,
+        0.78,
+        0.4
+      ],
+      "sha256": "d87ed1b125e519cd19389ceb54141d670ab14421ec11ea10103b97a7ab7e5fb5",
+      "properties": {
+        "type": "storage",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "storage-cabinet-white-doors-70",
+      "name": "白色雙門收納櫃 70 cm",
+      "file": "models/storage-cabinet-white-doors-70.glb",
+      "dimensions_m": [
+        0.7,
+        0.7,
+        0.35
+      ],
+      "sha256": "30614032ff51e9e631a5205416555e37a8ab92fa50e9ace099eb650e4e56626a",
+      "properties": {
+        "type": "storage",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "open-shelf-black-63",
+      "name": "黑色四層收納層架 63 cm",
+      "file": "models/open-shelf-black-63.glb",
+      "dimensions_m": [
+        0.63,
+        1.41,
+        0.35
+      ],
+      "sha256": "1fc0640c879f488788eb3b8f35dbd2a2f765d17a622e729a561c6b6276b5fffb",
+      "properties": {
+        "type": "shelf",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "desk-white-two-drawers-142",
+      "name": "白色雙抽書桌 142 cm",
+      "file": "models/desk-white-two-drawers-142.glb",
+      "dimensions_m": [
+        1.42,
+        0.75,
+        0.5
+      ],
+      "sha256": "c64e259bcf49b68ac1dec23b7d3f391bd676deb8a0b429a69645b892c4c689ef",
+      "properties": {
+        "type": "table",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "wall-shelf-oak-black-101",
+      "name": "木紋黑架上牆層架 101 cm",
+      "file": "models/wall-shelf-oak-black-101.glb",
+      "dimensions_m": [
+        1.01,
+        0.21,
+        0.2
+      ],
+      "sha256": "3360a1a2e2ea73002c2d84c0c100e72138e7737fb2ddb5a61b59da12e7f4a2bc",
+      "properties": {
+        "type": "shelf",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "office-chair-cognac-64",
+      "name": "金棕色皮面辦公椅 64 cm",
+      "file": "models/office-chair-cognac-64.glb",
+      "dimensions_m": [
+        0.64,
+        0.95,
+        0.64
+      ],
+      "sha256": "b9bfad6911dccb1e101720aa2743ea26b1f810e3b9e636c807fa5145ca54f69e",
+      "properties": {
+        "type": "chair",
+        "can_sit": true,
+        "seat_height_ratio": 0.5894736842105263,
+        "seat_width_ratio": 0.796875,
+        "seat_depth_ratio": 0.65625,
+        "seat_back_ratio": -0.328125
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "rug-blue-black-striped-60x90",
+      "name": "藍黑條紋短毛地毯 60 × 90 cm",
+      "file": "models/rug-blue-black-striped-60x90.glb",
+      "dimensions_m": [
+        0.9,
+        0.008,
+        0.6
+      ],
+      "sha256": "5c20230ce357f79f6e963492f85eb3ea0378b7c6b5b9552b35a536f27371c705",
+      "properties": {
+        "type": "rug",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    }
+  ]
+}

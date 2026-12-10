@@ -55,6 +55,7 @@ public partial class Main
         _activePersonId=null;
         _panning=false;
         _dragging=false;
+        _resizeDrag=null;
         _orbiting=false;
         _cameraOffset=Vector3.Zero;
         _planSize=0;
@@ -92,6 +93,7 @@ public partial class Main
             return;
         }
         SetView(false);
+        person.Y = Navigation(person.Height, Math.Max(.12f, person.Width * .4f)).SurfaceHeight(new Vector2(person.X, person.Z));
         _activePersonId=person.Id;
         _selectedId=person.Id;
         _walkYaw=person.Rotation+Mathf.Pi;
@@ -235,6 +237,7 @@ public partial class Main
         if(!CanPlacePersonAt(screen) || !FloorPoint(screen,out var position))
         { _status.Text="請為人物選擇空的地板位置。";return; }
         var person=new ItemData { Kind="person",Name="人物 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#161c24" };
+        person.Y = Navigation().SurfaceHeight(new Vector2(person.X, person.Z));
         _project.Items.Add(person);
         _selectedId=person.Id;
         _placingPerson=false;
@@ -291,6 +294,7 @@ public partial class Main
         if(origin.DistanceSquaredTo(target)<.0000001f) return false;
         person.X=target.X;
         person.Z=target.Y;
+        person.Y=navigation.SurfaceHeight(target);
         person.Rotation=_walkYaw+Mathf.Pi;
         var node=_itemNodes[person.Id];
         node.Position=new Vector3(person.X,person.Y,person.Z);

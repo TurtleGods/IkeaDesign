@@ -38,9 +38,14 @@ public partial class Main
 		_viewport = new SubViewport { Size = new Vector2I(800, 600) };
 		_viewportHost.AddChild(_viewport);
 		var inputSurface = new SceneInputSurface { CanPlacePerson = CanPlacePersonAt, PlacePerson = point => PlacePersonAt(point, false) };
+		_sceneInput=inputSurface;
+		inputSurface.ClipContents=true;
 		inputSurface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		inputSurface.GuiInput += OnViewportInput;
 		_viewportHost.AddChild(inputSurface);
+		var resizeOverlay=new ResizeHandleOverlay { Handles=ResizeHandles,MouseFilter=MouseFilterEnum.Ignore };
+		resizeOverlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		inputSurface.AddChild(resizeOverlay);
 		_right = SidePanel(body, Side.Left, null);
 		root.AddChild(BuildStatusBar());
 		UpdateNavigationHint();

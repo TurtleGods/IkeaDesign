@@ -19,6 +19,8 @@ public sealed class HomeProject
 
 public sealed class RoomData
 {
+	public float CenterX { get; set; }
+	public float CenterZ { get; set; }
 	public bool UseDefaultShell { get; set; } = true;
 	public float Width { get; set; } = 5.8f;
 	public float Depth { get; set; } = 4.4f;
@@ -46,6 +48,8 @@ public sealed class ItemData
 	public float SlideAmount { get; set; }
 	public bool IsOutdoor { get; set; }
 	public string PlanLabel { get; set; } = "";
+	// Empty means automatic assignment by the containing floor area.
+	public string RoomId { get; set; } = "";
 	public float FixedGlassHeight { get; set; }
 	public string Id { get; set; } = System.Guid.NewGuid().ToString("N");
 	public string Kind { get; set; } = "box";
@@ -65,6 +69,7 @@ public sealed class ItemData
 	public int? ColorTemperatureKelvin { get; set; }
 	// Imported models can act as light fixtures. Legacy RGB fields support old project files.
 	public bool EmitsLight { get; set; }
+	public FurnitureProperties? Properties { get; set; }
 	// A seated person names the chair, sofa or bed they sit on and where along its width.
 	public string SeatId { get; set; } = "";
 	public float SeatOffset { get; set; }

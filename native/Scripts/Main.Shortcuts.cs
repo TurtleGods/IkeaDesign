@@ -24,8 +24,16 @@ public partial class Main
 	private void AddFixtureLight(Node3D root, ItemData item)
 	{
 		if (!item.EmitsLight) return;
-		root.AddChild(new OmniLight3D { Name = "FixtureLight", Position = new Vector3(0, item.Height * .5f, 0), LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item)),
-			LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled });
+		var data = item.Properties?.Light;
+		Light3D light = data?.Kind == "spot"
+			? new SpotLight3D { SpotRange = item.LightRange, SpotAngle = data.SpotAngleDegrees, RotationDegrees = new Vector3(-90, 0, 0) }
+			: new OmniLight3D { OmniRange = item.LightRange };
+		light.Name = "FixtureLight";
+		light.Position = data == null ? new Vector3(0, item.Height * .5f, 0)
+			: new Vector3(data.PositionRatio[0] * item.Width, data.PositionRatio[1] * item.Height, data.PositionRatio[2] * item.Depth);
+		light.LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item));
+		light.LightEnergy = item.Brightness; light.ShadowEnabled = item.CastShadows; light.Visible = _roomLightsEnabled;
+		root.AddChild(light);
 	}
 
 	private bool HandleDeleteKey(InputEvent input)

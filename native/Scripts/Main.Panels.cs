@@ -16,6 +16,10 @@ public partial class Main
 	private static (string Label, string Icon) KindInfo(string kind) => kind switch
 	{
 		"floorzone" => ("地板區域", "floor"),
+		"lamp" => ("燈具", "light"),
+		"rug" => ("地毯", "floor"),
+		"tvstand" => ("電視櫃", "cabinet"),
+		"storage" => ("收納櫃", "cabinet"),
 		"ceilingpanel" => ("天花板", "ceiling"),
 		"wall" => ("牆段", "wall"),
 		"column" => ("柱子", "column"),
@@ -133,17 +137,20 @@ public partial class Main
 	{
 		SetLeftSection("objects");
 		Section(_left, "加入房間", "點一下即可放置，之後再設定精確尺寸。");
+		var installedModels = ModelPackStore.Catalog(_modelPackRoot);
 		var groups = new (string Title, (string Kind, string Tile, string Name)[] Pieces)[]
 		{
 			("結構", new[] { ("floorzone", "地板區域", "地板區域"), ("ceilingpanel", "天花板", "天花板"), ("wall", "牆", "牆段"), ("doorway", "門", "門洞"), ("windowwall", "窗", "窗牆") }),
 			("家具", new[] { ("catalogsofa", "沙發 204 cm", "型錄沙發 204 cm"), ("sofa", "沙發", "沙發"), ("table", "桌子", "桌子"), ("chair", "椅子", "椅子"), ("bed", "床", "床"), ("shelf", "層架", "層架") }),
 			("廚房", new[] { ("cabinet", "廚櫃", "廚櫃"), ("sink", "水槽", "水槽"), ("cooktop", "爐台", "爐台"), ("fridge", "冰箱", "冰箱") }),
-			("燈光與人物", new[] { ("light", "吸頂燈", "吸頂燈"), ("person", "人物", "人物 170 cm") })
+			("燈光", new[] { ("light", "吸頂燈", "吸頂燈") }),
+			("人物", new[] { ("person", "人物", "人物 170 cm") })
 		};
 		foreach (var group in groups)
 		{
 			_left.AddChild(Caption(group.Title));
 			var grid = new GridContainer { Columns = 3 };
+			grid.SetMeta("catalog_category", group.Title);
 			grid.AddThemeConstantOverride("h_separation", 6); grid.AddThemeConstantOverride("v_separation", 6);
 			_left.AddChild(grid);
 			foreach (var piece in group.Pieces)
@@ -159,11 +166,12 @@ public partial class Main
 				tile.TooltipText = "加入" + current.Name;
 				grid.AddChild(Wide(tile));
 			}
-			for (int filler = group.Pieces.Length; filler < grid.Columns; filler++)
+			foreach (var model in installedModels.Where(entry => CatalogCategory(entry.Model) == group.Title))
+				AddCatalogModelTile(grid, model);
+			for (int filler = grid.GetChildCount(); filler < grid.Columns; filler++)
 				grid.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 		}
 
-		ShowInstalledModelPacks();
 		Section(_left, "我的模型庫", "選取物件後按「存入模型庫」，就能在其他專案重複使用。");
 		var savedModels = Directory.Exists(ModelLibraryDirectory)
 			? Directory.EnumerateFiles(ModelLibraryDirectory, "*.glb").OrderBy(Path.GetFileName).ToArray()
@@ -187,6 +195,7 @@ public partial class Main
 		_left.AddChild(_objectRows);
 		FillObjectRows();
 		ShowInspector();
+		RevealSelectedRow();
 	}
 
 	private void FillObjectRows()
@@ -194,38 +203,46 @@ public partial class Main
 		if (_objectRows == null) return;
 		Clear(_objectRows);
 		_objectRowButtons.Clear();
+		_objectRoomBodies.Clear(); _objectRoomHeaders.Clear(); _objectRowRooms.Clear();
+		_objectRowsFingerprint = ObjectRowsFingerprint();
 		var filter = _objectFilter.Trim();
-		var matches = _project.Items.Where(i => filter.Length == 0
-			|| i.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
-			|| KindInfo(i.Kind).Label.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
-		if (matches.Length == 0)
+		bool any = false;
+		foreach (var group in ObjectRooms.Groups(_project))
 		{
-			_objectRows.AddChild(Note(_project.Items.Count == 0 ? "還沒有放置任何物件，從上方挑一個加入。" : "沒有符合篩選條件的物件。"));
-			return;
+			var matches = group.Items.Where(i => filter.Length == 0
+				|| group.Room.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+				|| i.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+				|| KindInfo(i.Properties?.Type ?? i.Kind).Label.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
+			if (matches.Length == 0) continue;
+			any = true;
+			string id = group.Room.Id, caption = $"{group.Room.Name}  ·  {matches.Length}";
+			var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 1);
+			var header = Wide(Action("", () => SetObjectRoomExpanded(id, !body.Visible), "RowButton"));
+			header.Alignment = HorizontalAlignment.Left;
+			header.SetMeta("room_caption", caption); header.SetMeta("room_id", id);
+			_objectRoomHeaders[id] = header; _objectRoomBodies[id] = body;
+			_objectRows.AddChild(header); _objectRows.AddChild(body);
+			bool expanded = _expandedObjectRooms.Contains(id) || filter.Length > 0;
+			body.Visible = expanded; header.Text = (expanded ? "▾  " : "▸  ") + caption;
+			foreach (var item in matches)
+			{
+				var current = item;
+				var row = Wide(Action(current.Name, () => SelectItem(current.Id), "RowButton"));
+				row.Icon = Icon(KindInfo(current.Kind).Icon, 16);
+				row.ToggleMode = true; row.Alignment = HorizontalAlignment.Left;
+				row.CustomMinimumSize = new Vector2(0, 30); row.TooltipText = current.Name;
+				row.SetPressedNoSignal(current.Id == _selectedId);
+				body.AddChild(row); _objectRowButtons[current.Id] = row; _objectRowRooms[current.Id] = id;
+			}
 		}
-		foreach (var item in matches)
-		{
-			var current = item;
-			var row = Wide(Action(current.Name, () => SelectItem(current.Id), "RowButton"));
-			row.Icon = Icon(KindInfo(current.Kind).Icon, 16);
-			row.ToggleMode = true;
-			row.Alignment = HorizontalAlignment.Left;
-			row.CustomMinimumSize = new Vector2(0, 30);
-			row.TooltipText = current.Name;
-			row.SetPressedNoSignal(current.Id == _selectedId);
-			_objectRows.AddChild(row);
-			_objectRowButtons[current.Id] = row;
-		}
+		if (!any) _objectRows.AddChild(Note(_project.Items.Count == 0 ? "還沒有放置任何物件，從上方挑一個加入。" : "沒有符合篩選條件的物件。"));
 	}
 
-	// Scrolls the object list to the selection, for picks made in the 3D view.
+	// Expand the selected room without moving the catalog's scroll position.
 	private void RevealSelectedRow()
 	{
-		if (_selectedId == null || !_objectRowButtons.TryGetValue(_selectedId, out var row)) return;
-		Callable.From(() =>
-		{
-			if (IsInstanceValid(row) && row.IsInsideTree()) _left.GetParent().GetParent<ScrollContainer>().EnsureControlVisible(row);
-		}).CallDeferred();
+		if (_selectedId == null || !_objectRowButtons.ContainsKey(_selectedId)) return;
+		if (_objectRowRooms.TryGetValue(_selectedId, out var room)) SetObjectRoomExpanded(room, true);
 	}
 
 	private void ShowImport()
@@ -328,6 +345,8 @@ public partial class Main
 		_inspectorTitle.MouseFilter = MouseFilterEnum.Pass;
 		titles.AddChild(_inspectorTitle);
 		titles.AddChild(Text(info.Label, 12, false, Muted));
+		if(item.Kind is "floorzone" or "wall" or "windowwall" or "doorway" or "slidingdoor")
+			_right.AddChild(Note("拖曳畫面中的箭頭可拉長或縮短，拖曳物件本體可移動位置。"));
 
 		if (item.Kind == "person")
 		{
@@ -349,12 +368,14 @@ public partial class Main
 			MarkDirty();
 		});
 		Field(_right, "名稱", name);
+		ShowRoomAssignment(item);
 
 		Section(_right, "尺寸");
 		var size = Row(_right);
 		Number(size, "寬", item.Width, .1, 20, .05, v => UpdateItem(item, i => i.Width = (float)v));
 		Number(size, "深", item.Depth, .04, 20, .05, v => UpdateItem(item, i => i.Depth = (float)v));
-		Number(size, item.Kind is "floorzone" or "ceilingpanel" ? "厚度" : "高", item.Height, .02, 8, .05, v => UpdateItem(item, i => i.Height = (float)v));
+		Number(size, item.Kind is "floorzone" or "ceilingpanel" || item.Properties?.Type == "rug" ? "厚度" : "高", item.Height,
+			item.Kind == "model" ? .001 : .02, 8, item.Properties?.Type == "rug" ? .001 : .05, v => UpdateItem(item, i => i.Height = (float)v));
 
 		Section(_right, "位置");
 		var position = Row(_right);
@@ -400,6 +421,7 @@ public partial class Main
 		}
 		else if (item.Kind == "model")
 		{
+			ShowFurnitureProperties(item);
 			Section(_right, "燈光");
 			var emits = new CheckBox { Text = "作為燈具發光", ButtonPressed = item.EmitsLight, TooltipText = "讓這個匯入的模型像燈具一樣照亮房間。需開啟上方的「室內燈光」才看得到。" };
 			emits.Toggled += value => UpdateItem(item, i => i.EmitsLight = value);
@@ -440,7 +462,7 @@ public partial class Main
 		var room=_project.Room;
 		bool floor=surface=="Floor";
 		var title=floor ? "地板" : surface=="Back" ? "後牆" : "左牆";
-		Section(_right,title,floor ? "在 3D 畫面點選地板，再調整尺寸與顏色。" : "在 3D 畫面拖動牆面可調整房間尺寸，也可輸入精確數值。");
+		Section(_right,title,floor ? "拖曳四邊箭頭調整地板範圍，另一側保持固定。" : "拖曳箭頭調整尺寸；3D 視角可向上調整牆高，牆底以地面為基準。");
 		Section(_right,"尺寸");
 		var dimensions=Row(_right);
 		Number(dimensions,"房間寬",room.Width,1,30,.1,v => { room.Width=(float)v;RebuildRoom();UpdateCamera();MarkDirty(); });

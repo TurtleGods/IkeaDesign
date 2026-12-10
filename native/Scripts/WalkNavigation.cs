@@ -23,11 +23,12 @@ public sealed class WalkNavigation : IDisposable
         _height=height;
         _floors=project.Items.Where(i=>i.Kind=="floorzone" && Math.Abs(i.Y)<.1f).ToArray();
         _obstacles=project.Items.Where(i=>i.Kind is not ("person" or "floorzone" or "ceilingpanel" or "light")).ToArray();
+        var bounds=FloorBounds(project);
         _grid=new AStarGrid2D
         {
-            Region=new Rect2I(0,0,(int)Math.Ceiling(project.Room.Width/CellSize)+1,(int)Math.Ceiling(project.Room.Depth/CellSize)+1),
+            Region=new Rect2I(0,0,(int)Math.Ceiling(bounds.Size.X/CellSize)+1,(int)Math.Ceiling(bounds.Size.Y/CellSize)+1),
             CellSize=Vector2.One*CellSize,
-            Offset=new Vector2(-project.Room.Width/2,-project.Room.Depth/2),
+            Offset=bounds.Position,
             DiagonalMode=AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles
         };
         _grid.Update();
@@ -39,13 +40,40 @@ public sealed class WalkNavigation : IDisposable
         }
     }
 
+    public static Rect2 FloorBounds(HomeProject project)
+    {
+        var room=project.Room;
+        var bounds=new Rect2(room.CenterX-room.Width/2,room.CenterZ-room.Depth/2,room.Width,room.Depth);
+        if(room.UseDefaultShell) return bounds;
+        foreach(var floor in project.Items.Where(item=>item.Kind=="floorzone"))
+        {
+            float cosine=Math.Abs(Mathf.Cos(floor.Rotation));
+            float sine=Math.Abs(Mathf.Sin(floor.Rotation));
+            var size=new Vector2(floor.Width*cosine+floor.Depth*sine,floor.Width*sine+floor.Depth*cosine);
+            bounds=bounds.Merge(new Rect2(new Vector2(floor.X,floor.Z)-size/2,size));
+        }
+        return bounds;
+    }
+
     private static Vector2 LocalPoint(Vector2 point,ItemData item)
         => (point-new Vector2(item.X,item.Z)).Rotated(item.Rotation);
+
+    public float SurfaceHeight(Vector2 point)
+    {
+        float elevation = 0;
+        foreach (var rug in _project.Items.Where(i => FurnitureProperties.IsRug(i) && i.Height <= .03f && i.Y <= .1f))
+        {
+            var local = LocalPoint(point, rug);
+            if (Math.Abs(local.X) <= rug.Width / 2 && Math.Abs(local.Y) <= rug.Depth / 2)
+                elevation = Math.Max(elevation, rug.Y + rug.Height);
+        }
+        return elevation;
+    }
 
     private bool OnFloor(Vector2 point)
     {
         if(_project.Room.UseDefaultShell)
-            return Math.Abs(point.X)<=_project.Room.Width/2 && Math.Abs(point.Y)<=_project.Room.Depth/2;
+            return Math.Abs(point.X-_project.Room.CenterX)<=_project.Room.Width/2 && Math.Abs(point.Y-_project.Room.CenterZ)<=_project.Room.Depth/2;
         return _floors.Any(f=>
         {
             var local=LocalPoint(point,f);
@@ -60,6 +88,7 @@ public sealed class WalkNavigation : IDisposable
             if(!OnFloor(point+Vector2.FromAngle(direction*Mathf.Tau/8)*_radius)) return false;
         foreach(var item in _obstacles)
         {
+            if (FurnitureProperties.IsRug(item) && item.Height <= .03f && item.Y <= .1f) continue;
             if(item.Y>=_height || item.Y+item.Height<=.04f) continue;
             var local=LocalPoint(point,item);
             var half=new Vector2(item.Width/2,item.Depth/2);

@@ -36,7 +36,7 @@ public partial class ColorTemperature : Node
                 throw new Exception("Warm and cool temperature colors were not distinguished.");
             Invoke(editor,"SelectItem",Item("light").Id);
             var right=Field<VBoxContainer>(editor,"_right");
-            var selector=right.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().Single();
+            var selector=right.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().Single(b => b.ItemCount == 5 && b.GetItemId(0) == 2700);
             if(selector.ItemCount!=5 || selector.GetSelectedId()!=3000 || right.FindChildren("*","ColorPickerButton",true,false).Count!=0)
                 throw new Exception("Built-in lights must expose five Kelvin presets and no RGB picker.");
             selector.Select(4);
@@ -53,7 +53,7 @@ public partial class ColorTemperature : Node
                 throw new Exception("Temperature edits changed other light settings.");
 
             Invoke(editor,"SelectItem",Item("model").Id);
-            selector=right.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().Single();
+            selector=right.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().Single(b => b.ItemCount == 5 && b.GetItemId(0) == 2700);
             if(selector.GetSelectedId()!=4000 || right.FindChildren("*","ColorPickerButton",true,false).Count!=0)
                 throw new Exception("Imported fixtures must use the same Kelvin control.");
             selector.Select(0);

@@ -1,0 +1,35 @@
+name: Publish lounge furniture pack
+
+on:
+  push:
+    tags: ['models-lounge-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify models, archive and release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node tools/build_lounge_pack.mjs --check
+          node --input-type=module -e 'import fs from "node:fs"; const m=JSON.parse(fs.readFileSync("model-packs/lounge/catalog.json","utf8")); if(process.env.RELEASE_TAG!=="models-lounge-v"+m.version) throw new Error("Tag must match package version");'
+      - name: Publish ZIP and SHA-256 checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        working-directory: model-packs/lounge
+        run: |
+          version="${RELEASE_TAG#models-lounge-v}"
+          archive="Homeform-Lounge-${version}.zip"
+          sha256sum "$archive" > "$archive.sha256"
+          gh release create "$RELEASE_TAG" --verify-tag --latest=false --title "居家家具套件 ${version}" --notes-file RELEASE-NOTES.md "$archive" "$archive.sha256"

@@ -33,7 +33,7 @@ public partial class Main
             }
             _pendingPack = preview;
             _pendingPackPath = path;
-            _packDialog.DialogText = $"{preview.Manifest.Name}\n版本：{preview.Manifest.Version}\n物件數量：{preview.Manifest.Models.Count}\n\n安裝後可在「物件」分頁的「已安裝套件」中選用。";
+            _packDialog.DialogText = $"{preview.Manifest.Name}\n版本：{preview.Manifest.Version}\n物件數量：{preview.Manifest.Models.Count}\n\n安裝後可在「物件」分頁的家具、燈光等類別選用；相同物件會自動採用最新版。";
             _packDialog.PopupCentered(new Vector2I(440,220));
             _status.Text = "請確認要安裝的物件套件。";
         }
@@ -58,25 +58,25 @@ public partial class Main
         finally { _pendingPack = null; _pendingPackPath = null; _packBusy = false; }
     }
 
-    private void ShowInstalledModelPacks()
+    private static string CatalogCategory(ModelPackEntry model)
     {
-        Section(_left,"已安裝套件","整包安裝家具後，點選名稱即可加入房間。");
-        _left.AddChild(Wide(Action("安裝物件套件 ZIP…",() => OpenDialog("model-pack"))));
-        var packs = ModelPackStore.List(_modelPackRoot).ToArray();
-        if (packs.Length == 0) Card(_left).AddChild(Note("尚未安裝套件。請下載 Homeform 模型包 ZIP 後安裝。"));
-        foreach (var pack in packs)
-        {
-            _left.AddChild(Caption($"{pack.Manifest.Name} · {pack.Manifest.Version}"));
-            foreach (var model in pack.Manifest.Models)
-            {
-                var current = model;
-                var installed = pack;
-                var button = Wide(Action(model.Name,() => ImportPackModel(installed,current),"RowButton","cube"));
-                button.Alignment = HorizontalAlignment.Left;
-                button.TooltipText = $"{model.Dimensions[0]:0.##} × {model.Dimensions[1]:0.##} × {model.Dimensions[2]:0.##} m（寬 × 高 × 深）";
-                _left.AddChild(button);
-            }
-        }
+        if (model.Properties?.Light != null || model.Properties?.Type == "lamp") return "燈光";
+        return model.Properties?.Type == "cabinet" ? "廚房" : "家具";
+    }
+
+    private void AddCatalogModelTile(GridContainer grid, CatalogModel entry)
+    {
+        var model = entry.Model;
+        string type = model.Properties?.Type ?? "model";
+        string icon = type == "lamp" ? "light" : type == "rug" ? "floor" : KindInfo(type).Icon;
+        var tile = Wide(Action(model.Name, () => ImportPackModel(entry.Pack, model), "TileButton"));
+        tile.Icon = Icon(icon, 22); tile.IconAlignment = HorizontalAlignment.Center;
+        tile.VerticalIconAlignment = VerticalAlignment.Top; tile.ClipText = true;
+        tile.CustomMinimumSize = new Vector2(0, 62); tile.SizeFlagsVertical = SizeFlags.Fill;
+        tile.SetMeta("catalog_model_id", model.Id);
+        tile.SetMeta("catalog_version", entry.Pack.Manifest.Version);
+        tile.TooltipText = $"{model.Name}\n{model.Dimensions[0]:0.###} × {model.Dimensions[1]:0.###} × {model.Dimensions[2]:0.###} m（寬 × 高 × 深）\n{entry.Pack.Manifest.Name} · {entry.Pack.Manifest.Version}";
+        grid.AddChild(tile);
     }
 
     private void ImportPackModel(InstalledModelPack pack, ModelPackEntry model)
@@ -87,6 +87,9 @@ public partial class Main
             var item = _project.Items.Last();
             item.Name = model.Name;
             item.Width = model.Dimensions[0]; item.Height = model.Dimensions[1]; item.Depth = model.Dimensions[2];
+            if (model.Properties != null) item.Properties = model.Properties.Copy();
+            ApplyFurnitureDefaults(item);
+            PlaceFloorCovering(item);
             RebuildItems(); ShowObjects(); MarkDirty();
             _status.Text = $"已加入「{model.Name}」。";
         }

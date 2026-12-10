@@ -25,13 +25,15 @@ public static class PersonModel
     }
 
     // Seated figure placed so the underside of the thighs rests at seatTop (meters above the person's own origin).
-    public static Node3D CreateSeated(ItemData person,float seatTop)
+    public static Node3D CreateSeated(ItemData person,float seatTop,float tilt=0)
     {
         if(Load(SeatedPath) is not { } root) return Create(person);
         float scale=person.Height/1.70f;
         root.Name="RealisticSuit170Seated";
         root.Scale=Vector3.One*scale;
-        root.Position=new Vector3(0,seatTop-SeatUnderside*scale,0);
+        root.Rotation = new Vector3(-tilt, 0, 0);
+        var contact = new Vector3(0, SeatUnderside * scale, -HipsBack * scale);
+        root.Position = new Vector3(0, seatTop, -HipsBack * scale) - contact.Rotated(Vector3.Right, -tilt);
         return root;
     }
 

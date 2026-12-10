@@ -14,6 +14,10 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Import a local product photo. A clear or transparent background produces an extruded outline with front, back and side surfaces that preserves concave shapes; other photos become a textured 3D size proxy. Width and height measure the visible silhouette rather than the image's white margins. Both can be resized.
 - Paste a product page URL from IKEA or another site to import its Open Graph or Twitter image, or paste a direct PNG, JPEG or WebP URL. Product pages with structured width, height and depth set the starting object dimensions automatically. Sites that block automated requests or omit image metadata may require a direct image address and manual measurements.
 - Import a local `.glb` model with its real 3D geometry.
+- Organize placed objects into collapsible room groups, assigned from floor areas or manually in the inspector. Selecting an object in the scene reveals its room; search also matches room names.
+- Installed pack models appear in the normal furniture, kitchen and lighting categories. Repeated model IDs display only the latest installed semantic version; historical assets remain available for saved rooms.
+- New rugs default to 0.05 m elevation and retain their actual thickness. Thin rugs remain walkable at that elevation.
+- Opening older projects restores missing furniture properties from their GLB assets, including rug walkability, while retaining saved positions and dimensions.
 - Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
 - Save a selected object to **My model library** and add it to later projects with one click. Imported GLB models start at their actual geometry dimensions.
 - Add a 204 cm sofa model from the catalog.
@@ -30,7 +34,39 @@ Modelado's `object` command uses TripoSR and downloads roughly 1.9 GB of model f
 
 ## Manually built furniture pack
 
-The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Download the ZIP from its [GitHub Release](https://github.com/TurtleGods/IkeaDesign/releases/tag/models-starter-v1.0.0), choose **匯入 → 安裝物件套件 ZIP…**, and confirm installation. Models appear under **物件 → 已安裝套件**; click one to place it at its declared dimensions. No manual extraction is needed. Packs are stored in the user data folder, work across Windows and macOS, and retain separate version folders. Existing single-GLB imports and the personal model library still work. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
+The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Download the ZIP from its [GitHub Release](https://github.com/TurtleGods/IkeaDesign/releases/tag/models-starter-v1.0.0), choose **匯入 → 安裝物件套件 ZIP…**, and confirm installation. Models appear within **物件 → 家具／燈光** and other relevant categories; each model appears once using its latest installed version. No manual extraction is needed. Packs are stored in the user data folder, work across Windows and macOS, and retain separate version folders. Existing single-GLB imports and the personal model library still work. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
+
+The [lounge furniture pack](model-packs/lounge/README.md) includes a 230 cm charcoal
+sofa, a reclining orange corduroy chair, a 240 × 170 cm striped rug (6 mm thick),
+and a 182 cm blue floor lamp, plus a 105 cm round table, a bent-plywood dining chair
+(44 cm seat / 85 cm overall height) and a 160 cm white TV stand.
+Version 1.4.0 also adds a three-drawer chest, a two-door cabinet, black shelving,
+a 142 cm desk, a wall shelf, a cognac office chair and a blue/black 60 × 90 cm rug.
+Install `model-packs/lounge/Homeform-Lounge-1.4.0.zip` through the same model-pack
+importer, or import its standalone GLB. Textures are embedded. Rebuild with
+`node tools/build_lounge_pack.mjs`; append `--check` to verify generated files.
+It uses the existing pack format and can coexist with the starter pack.
+Imported models have editable furniture properties (type, sitting support, seat
+height, usable width and seat tilt). The sofa and chair include seating
+properties; press X nearby in walk mode to sit or stand. The lamp includes an
+offset downward light; enable room lighting to use it. Properties follow model
+resizing and are retained in saved rooms, GLB exports and the personal library.
+
+To publish the lounge pack on GitHub, first run `node tools/build_lounge_pack.mjs --check`
+and commit the models, catalog, source definitions and ZIP. After pushing
+that commit, create and push a tag matching the catalog version:
+
+```powershell
+git tag models-lounge-v1.4.0
+git push origin models-lounge-v1.4.0
+```
+
+The `Publish lounge furniture pack` workflow verifies the committed package and
+creates a GitHub Release containing `Homeform-Lounge-1.4.0.zip` and its SHA-256
+checksum. Users download the Release ZIP, rather than GitHub's source-code ZIP.
+For later updates, increase the catalog/build version and use the corresponding
+tag. Existing installed versions are immutable. Furniture-pack releases do not
+replace the application's latest release.
 
 ## Run from source
 

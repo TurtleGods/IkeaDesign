@@ -26,15 +26,48 @@ public sealed class ModelPackEntry
     public string File { get; set; } = "";
     [JsonPropertyName("dimensions_m")] public float[] Dimensions { get; set; } = Array.Empty<float>();
     public string Sha256 { get; set; } = "";
+    public FurnitureProperties? Properties { get; set; }
 }
 
 public sealed record InstalledModelPack(ModelPackManifest Manifest, string Directory);
 public sealed record ModelPackPreview(ModelPackManifest Manifest, string Sha256);
+public sealed record CatalogModel(InstalledModelPack Pack, ModelPackEntry Model);
 
 // Data-only ZIP packs. Installation stages a fully validated archive before publishing
 // an immutable version directory, so old projects can keep using their original files.
 public static class ModelPackStore
 {
+    // Keep historical installations for saved projects; expose each model only once in the catalog.
+    public static CatalogModel[] Catalog(string root) => List(root)
+        .SelectMany(pack => pack.Manifest.Models.Select(model => new CatalogModel(pack, model)))
+        .GroupBy(entry => entry.Model.Id, StringComparer.OrdinalIgnoreCase)
+        .Select(group => group.OrderByDescending(entry => entry.Pack.Manifest.Version,
+            Comparer<string>.Create(CompareVersions)).ThenBy(entry => entry.Pack.Manifest.Id, StringComparer.Ordinal).First())
+        .OrderBy(entry => entry.Model.Name, StringComparer.Ordinal).ToArray();
+
+    public static int CompareVersions(string left, string right)
+    {
+        var a = left.Split('-', 2); var b = right.Split('-', 2);
+        var av = a[0].Split('.'); var bv = b[0].Split('.');
+        for (int i = 0; i < 3; i++)
+        {
+            int result = System.Numerics.BigInteger.Parse(av[i]).CompareTo(System.Numerics.BigInteger.Parse(bv[i]));
+            if (result != 0) return result;
+        }
+        if (a.Length != b.Length) return a.Length == 1 ? 1 : -1;
+        if (a.Length == 1) return 0;
+        var ap = a[1].Split('.'); var bp = b[1].Split('.');
+        for (int i = 0; i < Math.Min(ap.Length, bp.Length); i++)
+        {
+            bool an = ap[i].All(c => c >= '0' && c <= '9'), bn = bp[i].All(c => c >= '0' && c <= '9');
+            var ai = an ? System.Numerics.BigInteger.Parse(ap[i]) : System.Numerics.BigInteger.Zero;
+            var bi = bn ? System.Numerics.BigInteger.Parse(bp[i]) : System.Numerics.BigInteger.Zero;
+            int result = an && bn ? ai.CompareTo(bi) : an != bn ? (an ? -1 : 1) : string.Compare(ap[i], bp[i], StringComparison.Ordinal);
+            if (result != 0) return result;
+        }
+        return ap.Length.CompareTo(bp.Length);
+    }
+
     private const long MaxBytes = 512L * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private static readonly Regex Identifier = new(@"^[a-z0-9][a-z0-9._-]{0,79}$");
@@ -62,6 +95,7 @@ public static class ModelPackStore
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var model in manifest.Models)
         {
+            model?.Properties?.Validate();
             if (model == null || !Identifier.IsMatch(model.Id ?? "") || !ids.Add(model.Id!)
                 || string.IsNullOrWhiteSpace(model.Name) || model.Name.Length > 200
                 || !SafePath(model.File).EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
