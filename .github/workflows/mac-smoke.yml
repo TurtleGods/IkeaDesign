@@ -41,7 +41,8 @@ jobs:
         run: dotnet build native/Homeform.csproj
       - name: Import Godot project resources
         shell: bash
-        run: "$GODOT" --headless --editor --import --path native
+        run: |
+          "$GODOT" --headless --editor --import --path native
       - name: Run editor tests
         shell: bash
         run: |
