@@ -68,7 +68,7 @@ public partial class Interaction : Node
             typeof(Main).GetField("_topView",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,false);
             typeof(Main).GetMethod("UpdateCamera",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(editor,null);
             var viewport=Field<SubViewport>(editor,"_viewport");
-            var lighting=editor.FindChildren("*","CheckBox",true,false).OfType<CheckBox>().Single(x=>x.Text=="Room lights");
+            var lighting=editor.FindChildren("*","CheckBox",true,false).OfType<CheckBox>().Single(x=>x.Text=="室內燈光");
             var lightId=data.Items.First(x=>x.Kind=="light").Id;
             void VerifyLighting(bool enabled)
             {

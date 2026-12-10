@@ -40,11 +40,11 @@ public partial class Main
 
     private void UpdateNavigationHint()
     {
-        _walkButton.Text=_walkMode ? "Exit walk" : "Walk";
+        _walkButton.Text=_walkMode ? "結束漫遊" : "漫遊";
         UpdateViewButtons();
-        _navigationHint.Text=_placingPerson ? "Click a clear floor area to place a 170 cm person · Esc cancels"
-            : _walkMode ? "WASD / arrows to walk · Click floor to move · Right drag to look · Esc exits"
-            : "Left drag objects · Middle drag to pan · Right drag to orbit · Scroll to zoom";
+        _navigationHint.Text=_placingPerson ? "點一下空的地板放置 170 cm 人物 · Esc 取消"
+            : _walkMode ? "WASD／方向鍵行走 · 點地板移動 · 右鍵拖曳轉動視角 · Esc 結束"
+            : "左鍵拖曳物件 · 中鍵拖曳平移 · 右鍵拖曳環繞 · 滾輪縮放";
     }
 
     private void ResetNavigation()
@@ -87,7 +87,7 @@ public partial class Main
         InvalidateWalkNavigation();
         if(!Navigation(person.Height,Math.Max(.12f,person.Width*.4f)).CanStand(new Vector2(person.X,person.Z)))
         {
-            _status.Text="Move the person onto a clear floor area first.";
+            _status.Text="請先把人物移到空的地板上。";
             return;
         }
         SetView(false);
@@ -178,7 +178,7 @@ public partial class Main
                         foreach(var point in Navigation(person.Height,Math.Max(.12f,person.Width*.4f)).FindPath(new Vector2(person.X,person.Z),new Vector2(position.X,position.Z)))
                             _walkPath.Enqueue(point);
                     }
-                    if(_walkPath.Count==0) _status.Text="No clear walking route to that point.";
+                    if(_walkPath.Count==0) _status.Text="沒有可以走到那裡的路線。";
                 }
                 return true;
             }
@@ -221,8 +221,8 @@ public partial class Main
     private void PlacePersonAt(Vector2 screen,bool enterAfterPlacement)
     {
         if(!CanPlacePersonAt(screen) || !FloorPoint(screen,out var position))
-        { _status.Text="Choose clear floor space for the person.";return; }
-        var person=new ItemData { Kind="person",Name="Person 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#527d91" };
+        { _status.Text="請為人物選擇空的地板位置。";return; }
+        var person=new ItemData { Kind="person",Name="人物 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#527d91" };
         _project.Items.Add(person);
         _selectedId=person.Id;
         _placingPerson=false;

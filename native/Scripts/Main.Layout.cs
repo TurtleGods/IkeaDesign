@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 // Window frame: top bar, side panels, viewport and status bar, plus the small widgets the panels are built from.
 public partial class Main
@@ -48,10 +49,11 @@ public partial class Main
 		AddChild(_fileDialog);
 		_aiConfirmation = new ConfirmationDialog
 		{
-			Title = "Generate a local AI 3D model",
-			DialogText = "Modelado may download about 1.9 GB of model files on first use. Generation runs on this computer. Continue?",
+			Title = "用本機 AI 產生 3D 模型",
+			DialogText = "第一次使用時，Modelado 可能會下載約 1.9 GB 的模型檔。產生過程在這台電腦上執行，要繼續嗎？",
 			DialogAutowrap = true,
-			OkButtonText = "Generate"
+			OkButtonText = "產生",
+			CancelButtonText = "取消"
 		};
 		_aiConfirmation.GetOkButton().ThemeTypeVariation = "PrimaryButton";
 		_aiConfirmation.Confirmed += StartAiGeneration;
@@ -75,30 +77,30 @@ public partial class Main
 		brand.AddChild(wordmark);
 		row.AddChild(brand);
 		row.AddChild(Divider());
-		_projectName = new LineEdit { Text = _project.Name, CustomMinimumSize = new Vector2(210, 0), ThemeTypeVariation = "TitleEdit", TooltipText = "Project name", SelectAllOnFocus = true, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+		_projectName = new LineEdit { Text = _project.Name, CustomMinimumSize = new Vector2(210, 0), ThemeTypeVariation = "TitleEdit", TooltipText = "專案名稱", SelectAllOnFocus = true, SizeFlagsVertical = SizeFlags.ShrinkCenter };
 		TrackHistoryControl(_projectName);
 		_projectName.TextChanged += value => RunHistoryEdit("project-name", () => { _project.Name = value; MarkDirty(); });
 		row.AddChild(_projectName);
 
 		row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 		var views = Segmented();
-		_planTab = Action("Floor plan", () => SetView(true), "TabButton", "plan");
-		_perspectiveTab = Action("3D view", () => SetView(false), "TabButton", "cube");
+		_planTab = Action("平面圖", () => SetView(true), "TabButton", "plan");
+		_perspectiveTab = Action("3D 視圖", () => SetView(false), "TabButton", "cube");
 		foreach (var tab in new[] { _planTab, _perspectiveTab }) { tab.ToggleMode = true; views.GetChild(0).AddChild(tab); }
 		row.AddChild(views);
 		row.AddChild(Divider());
-		var person = Action("Place person", () => BeginPlacePerson(), "Button", "person", draggablePerson: true);
+		var person = Action("放置人物", () => BeginPlacePerson(), "Button", "person", draggablePerson: true);
 		row.AddChild(person);
-		_walkButton = Action("Walk", ToggleWalk, "Button", "eye");
+		_walkButton = Action("漫遊", ToggleWalk, "Button", "eye");
 		_walkButton.ToggleMode = true;
-		_walkButton.TooltipText = "Walk through the plan at eye level";
+		_walkButton.TooltipText = "以視線高度在平面圖中走動";
 		row.AddChild(_walkButton);
 		var lighting = new CheckBox
 		{
-			Text = "Room lights",
+			Text = "室內燈光",
 			ButtonPressed = false,
 			SizeFlagsVertical = SizeFlags.ShrinkCenter,
-			TooltipText = "Toggle room fixtures. Soft editor lighting keeps furniture details visible when fixtures are off."
+			TooltipText = "開關室內燈具。關閉時仍有柔和的編輯光源，讓家具細節保持清楚。"
 		};
 		lighting.Toggled += enabled =>
 		{
@@ -108,20 +110,20 @@ public partial class Main
 		row.AddChild(lighting);
 		row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
-		_undoButton = Action("Undo", Undo, "GhostButton", "undo");
+		_undoButton = Action("復原", Undo, "GhostButton", "undo");
 		row.AddChild(_undoButton);
 		row.AddChild(Divider());
-		var create = new MenuButton { Text = "New", Flat = false, ThemeTypeVariation = "GhostButton", Icon = Icon("file"), SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0, 34), TooltipText = "Start a new project" };
+		var create = new MenuButton { Text = "新增", Flat = false, ThemeTypeVariation = "GhostButton", Icon = Icon("file"), SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0, 34), TooltipText = "建立新專案" };
 		var menu = create.GetPopup();
-		menu.AddItem("Blank room", 0);
-		menu.AddItem("B9 example floor plan", 1);
+		menu.AddItem("空白房間", 0);
+		menu.AddItem("B9 範例平面圖", 1);
 		menu.IdPressed += id => { BreakUndoMerge(); if (id == 0) NewBlankProject(); else NewProject(); };
 		row.AddChild(create);
-		var open = Action("Open", () => OpenDialog("project-open"), "GhostButton", "folder");
-		open.TooltipText = "Open a .homeform.json project";
+		var open = Action("開啟", () => OpenDialog("project-open"), "GhostButton", "folder");
+		open.TooltipText = "開啟 .homeform.json 專案";
 		row.AddChild(open);
-		var save = Action("Save", () => SaveProjectWithDialog(), "PrimaryButton", "save");
-		save.TooltipText = "Save project (Ctrl+S)";
+		var save = Action("儲存", () => SaveProjectWithDialog(), "PrimaryButton", "save");
+		save.TooltipText = "儲存專案（Ctrl+S）";
 		row.AddChild(save);
 		return bar;
 	}
@@ -132,7 +134,7 @@ public partial class Main
 		var tabs = Segmented();
 		tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		margin.AddChild(tabs);
-		var entries = new (string Label, string Icon, Action Show)[] { ("Room", "room", ShowRoomControls), ("Objects", "sofa", ShowObjects), ("Import", "import", ShowImport) };
+		var entries = new (string Label, string Icon, Action Show)[] { ("房間", "room", ShowRoomControls), ("物件", "sofa", ShowObjects), ("匯入", "import", ShowImport) };
 		for (int index = 0; index < entries.Length; index++)
 		{
 			var tab = Action(entries[index].Label, entries[index].Show, "TabButton", entries[index].Icon);
@@ -163,7 +165,7 @@ public partial class Main
 		var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 8); margin.AddChild(row);
 		_statusDot = new Panel { CustomMinimumSize = new Vector2(8, 8), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
 		row.AddChild(_statusDot);
-		_status = Text("Local draft", 12, false, Ink2);
+		_status = Text("本機草稿", 12, false, Ink2);
 		_status.AutowrapMode = TextServer.AutowrapMode.Off;
 		_status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
 		_status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -182,10 +184,9 @@ public partial class Main
 	{
 		if (_status.Text == _statusShown && _statusDot.HasThemeStyleboxOverride("panel")) return;
 		_statusShown = _status.Text;
-		var text = _statusShown.ToLowerInvariant();
-		bool problem = text.Contains("fail") || text.Contains("error") || text.Contains("cannot") || text.Contains("could not")
-			|| text.Contains("unavailable") || text.StartsWith("no ") || text.StartsWith("enter ") || text.StartsWith("choose ") || text.StartsWith("move ");
-		var tone = problem ? Danger : text == "unsaved changes" ? Warning : text is "local draft" or "opened" ? Muted : Accent;
+		var text = _statusShown;
+		bool problem = new[] { "失敗", "錯誤", "無法", "找不到", "沒有", "不存在", "無效", "請", "已有" }.Any(text.Contains);
+		var tone = problem ? Danger : text == "尚未儲存" ? Warning : text is "本機草稿" or "已開啟" ? Muted : Accent;
 		_statusDot.AddThemeStyleboxOverride("panel", Flat(tone, 4));
 		_status.AddThemeColorOverride("font_color", problem ? Danger : Ink2);
 		_status.TooltipText = _statusShown;
@@ -316,7 +317,7 @@ public partial class Main
 	{
 		var field = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		field.AddThemeConstantOverride("separation", 3);
-		var label = Text(title, 11, false, Ink2);
+		var label = Text(title, 12, false, Ink2);
 		label.AutowrapMode = TextServer.AutowrapMode.Off;
 		label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
 		label.TooltipText = title;
@@ -340,7 +341,7 @@ public partial class Main
 		var row = Row(parent);
 		var label = Text(title, 13); label.SizeFlagsHorizontal = SizeFlags.ExpandFill; label.AutowrapMode = TextServer.AutowrapMode.Off;
 		row.AddChild(label);
-		var picker = new ColorPickerButton { Color = new Color(value), CustomMinimumSize = new Vector2(46, 28), EditAlpha = false, TooltipText = "Change " + title.ToLowerInvariant() + " color" };
+		var picker = new ColorPickerButton { Color = new Color(value), CustomMinimumSize = new Vector2(46, 28), EditAlpha = false, TooltipText = "變更" + title + "顏色" };
 		TrackHistoryControl(picker);
 		picker.PopupClosed += BreakUndoMerge;
 		picker.ColorChanged += c => RunHistoryEdit("color:" + picker.GetInstanceId(), () => changed("#" + c.ToHtml(false)));

@@ -40,7 +40,7 @@ public partial class History : Node
             title.EmitSignal(LineEdit.SignalName.TextChanged,title.Text);
             if(Steps()!=1 || Project().Name!="My new home") throw new Exception("Project-name typing was not recorded as one action.");
             Undo();
-            if(Project().Name!="My home" || title.Text!="My home") throw new Exception("Project-name undo failed.");
+            if(Project().Name!="我的家" || title.Text!="我的家") throw new Exception("Project-name undo failed.");
 
             Invoke(editor,"AddItem","catalogsofa","Sofa");
             var sofa=Project().Items.Single();
@@ -54,7 +54,7 @@ public partial class History : Node
             if(Steps()!=before+1) throw new Exception("Continuous number changes were not merged.");
             Undo();
             if(Math.Abs(Project().Items.Single().Width-originalWidth)>.001f) throw new Exception("Undo did not restore the original dimensions.");
-            var remove=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="Remove object");
+            var remove=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="移除物件");
             remove.EmitSignal(Godot.Button.SignalName.Pressed);
             if(Project().Items.Count!=0) throw new Exception("Delete action failed.");
             Undo();
@@ -120,15 +120,15 @@ public partial class History : Node
             Invoke(editor,"SaveProject",path);
             ChangeWidth(1.60f);
             Undo();
-            if(Field<Label>(editor,"_status").Text!="Saved" || Math.Abs(Project().Items.Single().Width-1.30f)>.001f)
+            if(Field<Label>(editor,"_status").Text!="已儲存" || Math.Abs(Project().Items.Single().Width-1.30f)>.001f)
                 throw new Exception("Undo did not restore the saved state.");
             Invoke(editor,"LoadProject",path);
             if(Steps()!=0) throw new Exception("Opening a project did not reset its history.");
             Invoke(editor,"NewBlankProject");
-            if(Steps()!=0 || Project().Items.Count!=0 || !Project().Room.UseDefaultShell || Project().Name!="My home")
+            if(Steps()!=0 || Project().Items.Count!=0 || !Project().Room.UseDefaultShell || Project().Name!="我的家")
                 throw new Exception("Blank project must start with an empty editable room and clear history.");
             Invoke(editor,"NewProject");
-            if(Steps()!=0 || Project().Name!="B9 floor plan") throw new Exception("New project did not start a new history.");
+            if(Steps()!=0 || Project().Name!="B9 平面圖") throw new Exception("New project did not start a new history.");
             var sliding=Project().Items.Single(x=>x.Kind=="slidingdoor");
             Invoke(editor,"SelectItem",sliding.Id);
             var slider=editor.FindChildren("*","HSlider",true,false).OfType<HSlider>().Single();

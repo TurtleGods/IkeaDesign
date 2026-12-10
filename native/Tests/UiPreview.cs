@@ -30,8 +30,8 @@ public partial class UiPreview : Node
             Invoke(editor,"ShowImport");
             await Shot("3-3d-import");
             Invoke(editor,"NewBlankProject");
-            Invoke(editor,"AddItem","catalogsofa","Catalog sofa 204 cm");
-            Invoke(editor,"AddItem","light","Ceiling light");
+            Invoke(editor,"AddItem","catalogsofa","型錄沙發 204 cm");
+            Invoke(editor,"AddItem","light","吸頂燈");
             Invoke(editor,"SetView",false);
             Invoke(editor,"ShowRoomControls");
             await Shot("4-blank-3d-room");

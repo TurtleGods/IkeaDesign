@@ -199,7 +199,7 @@ public partial class Main : Control
 				Box(root, new Vector3(w,h,d), new Vector3(0,-h/2+.015f,0), item.Color);
 				if (_topView && !string.IsNullOrWhiteSpace(item.PlanLabel))
 				{
-					root.AddChild(new Label3D { Text=item.PlanLabel, FontSize=48, PixelSize=.0035f, Modulate=new Color("#333b35"), OutlineSize=0, Position=new Vector3(0,.08f,0), RotationDegrees=new Vector3(-90,0,0) });
+					root.AddChild(new Label3D { Text=item.PlanLabel, Font=_fontRegular, FontSize=48, PixelSize=.0035f, Modulate=new Color("#333b35"), OutlineSize=0, Position=new Vector3(0,.08f,0), RotationDegrees=new Vector3(-90,0,0) });
 				}
 				break;
 			case "ceilingpanel":
@@ -600,7 +600,7 @@ public partial class Main : Control
 
 	private void SelectItem(string? id) { BreakUndoMerge();_selectedId=id;_historySelection=id;RebuildItems();ShowInspector();RevealSelectedRow(); }
 	private void UpdateItem(ItemData item,Action<ItemData> update) { update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
-	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();_status.Text=_historyState==_savedHistoryState?"Saved":"Unsaved changes"; }
+	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();_status.Text=_historyState==_savedHistoryState?"已儲存":"尚未儲存"; }
 	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
 	private void NewProject() => StartProject(B9FloorPlan.Create());
 	private void StartProject(HomeProject project) { ResetNavigation();_project=project;_projectPath=null;_selectedId=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
@@ -719,8 +719,8 @@ public partial class Main : Control
 	{
 		_pendingImport=purpose;
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; Images"},"model" or "model-export"=>new[]{"*.glb ; GLB models"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform projects"}};
-		_fileDialog.Title=purpose switch {"photo"=>"Import product photo","model"=>"Import GLB model","model-export"=>"Export selected object as GLB","ai-cli"=>"Choose Modelado CLI executable or DLL","project-open"=>"Open home project",_=>"Save home project"};
+		_fileDialog.Filters=purpose switch {"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; 圖片"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
+		_fileDialog.Title=purpose switch {"photo"=>"匯入商品照片","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","ai-cli"=>"選擇 Modelado CLI 執行檔或 DLL","project-open"=>"開啟專案",_=>"儲存專案"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -738,21 +738,21 @@ public partial class Main : Control
 				case "project-save": SaveProject(path);break;
 			}
 		}
-		catch(Exception ex){_status.Text="Error: "+ex.Message;GD.PushError(ex.ToString());}
+		catch(Exception ex){_status.Text="錯誤："+ex.Message;GD.PushError(ex.ToString());}
 	}
 
 	private void ExportItem(string id,string path)
 	{
-		if(!_itemNodes.TryGetValue(id,out var source))throw new IOException("Selected object no longer exists.");
+		if(!_itemNodes.TryGetValue(id,out var source))throw new IOException("選取的物件已不存在。");
 		if(!path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase))path+=".glb";
 		var scene=new Node3D { Name="HomeformObject" };
 		try
 		{
-			if(CopyVisuals(source,scene)==0)throw new IOException("Selected object has no 3D geometry.");
+			if(CopyVisuals(source,scene)==0)throw new IOException("選取的物件沒有 3D 幾何。");
 			var document=new GltfDocument();var state=new GltfState();
 			if(document.AppendFromScene(scene,state)!=Error.Ok || document.WriteToFilesystem(state,path)!=Error.Ok)
-				throw new IOException("Could not export GLB model.");
-			_status.Text="Object exported";
+				throw new IOException("無法匯出 GLB 模型。");
+			_status.Text="物件已匯出";
 		}
 		finally{scene.Free();}
 	}
@@ -761,10 +761,10 @@ public partial class Main : Control
 
 	private string SaveItemToLibrary(string id,string directory)
 	{
-		var item=_project.Items.FirstOrDefault(x=>x.Id==id)??throw new IOException("Selected object no longer exists.");
+		var item=_project.Items.FirstOrDefault(x=>x.Id==id)??throw new IOException("選取的物件已不存在。");
 		Directory.CreateDirectory(directory);
 		var name=new string(item.Name.Where(c=>char.IsLetterOrDigit(c)||c is ' ' or '-' or '_').Take(60).ToArray()).Trim();
-		if(name.Length==0)name="Object";
+		if(name.Length==0)name="物件";
 		var suffix=Guid.NewGuid().ToString("N")[..8];
 		var path=Path.Combine(directory,$"{name}-{suffix}.glb");
 		ExportItem(id,path);
@@ -781,14 +781,14 @@ public partial class Main : Control
 
 	private void SaveSelectedToLibrary(string id)
 	{
-		try{SaveItemToLibrary(id,ModelLibraryDirectory);ShowObjects();_status.Text="Saved to My Library";}
-		catch(Exception ex){_status.Text="Library save failed: "+ex.Message;GD.PushError(ex.ToString());}
+		try{SaveItemToLibrary(id,ModelLibraryDirectory);ShowObjects();_status.Text="已存入我的模型庫";}
+		catch(Exception ex){_status.Text="存入模型庫失敗："+ex.Message;GD.PushError(ex.ToString());}
 	}
 
 	private void ImportLibraryModel(string path)
 	{
 		try{ImportAsset(path,"model");_project.Items.Last().Name=LibraryDisplayName(path);ShowObjects();}
-		catch(Exception ex){_status.Text="Library import failed: "+ex.Message;GD.PushError(ex.ToString());}
+		catch(Exception ex){_status.Text="從模型庫匯入失敗："+ex.Message;GD.PushError(ex.ToString());}
 	}
 
 	private static int CopyVisuals(Node3D source,Node3D destination)
@@ -810,12 +810,12 @@ public partial class Main : Control
 
 	private void ImportAsset(string path,string kind)
 	{
-		if(!System.IO.File.Exists(path))throw new IOException("File does not exist.");
+		if(!System.IO.File.Exists(path))throw new IOException("檔案不存在。");
 		var item=new ItemData { Kind=kind,Name=Path.GetFileNameWithoutExtension(path),AssetPath=path,Width=1.2f,Depth=kind=="photo"?.12f:1.2f,Height=1.2f };
 		if(kind=="photo")
 		{
 			var image=Image.LoadFromFile(path);
-			if(image==null||image.IsEmpty())throw new IOException("Unable to read image.");
+			if(image==null||image.IsEmpty())throw new IOException("無法讀取圖片。");
 			float aspect=image.GetHeight()/Math.Max(1f,image.GetWidth());
 			if(TryPhotoOutline(image,out var outline,out _))
 			{
@@ -827,12 +827,12 @@ public partial class Main : Control
 		else if(kind=="model")
 		{
 			var document=new GltfDocument();var state=new GltfState();
-			if(document.AppendFromFile(path,state)!=Error.Ok)throw new IOException("Unable to read GLB model.");
-			var scene=document.GenerateScene(state) as Node3D??throw new IOException("GLB model has no 3D scene.");
+			if(document.AppendFromFile(path,state)!=Error.Ok)throw new IOException("無法讀取 GLB 模型。");
+			var scene=document.GenerateScene(state) as Node3D??throw new IOException("GLB 模型沒有 3D 場景。");
 			try
 			{
 				var size=Bounds(scene).Size;
-				if(!size.IsFinite()||size.LengthSquared()<.0001f)throw new IOException("GLB model has no usable geometry.");
+				if(!size.IsFinite()||size.LengthSquared()<.0001f)throw new IOException("GLB 模型沒有可用的幾何。");
 				item.Width=Mathf.Clamp(size.X,.1f,20f);
 				item.Height=Mathf.Clamp(size.Y,.02f,8f);
 				item.Depth=Mathf.Clamp(size.Z,.04f,20f);
@@ -844,16 +844,16 @@ public partial class Main : Control
 
 	private void ImportImageUrl()
 	{
-		if(_pendingImageUrl!=null){_status.Text="An image download is already running.";return;}
+		if(_pendingImageUrl!=null){_status.Text="已有圖片正在下載。";return;}
 		var input = _imageUrlInput?.Text.Trim();
 		if (!Uri.TryCreate(input,UriKind.Absolute,out var uri) || (uri.Scheme!="https"&&uri.Scheme!="http"))
-		{ _status.Text="Enter an http(s) product page or image URL.";return; }
+		{ _status.Text="請輸入 http(s) 開頭的商品頁面或圖片網址。";return; }
 		var error = _imageRequest.Request(uri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,text/html;q=0.9,*/*;q=0.8"});
-		if(error!=Error.Ok){_status.Text="Image download could not start.";return;}
+		if(error!=Error.Ok){_status.Text="無法開始下載圖片。";return;}
 		_pendingImageUrl=uri;
 		_downloadingProductImage=false;
 		_pendingProductDimensions=null;
-		_status.Text="Downloading image…";
+		_status.Text="正在下載圖片…";
 	}
 
 	private void DownloadProductImage(Uri imageUri)
@@ -861,14 +861,14 @@ public partial class Main : Control
 		var error=_imageRequest.Request(imageUri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,*/*;q=0.5"});
 		if(error==Error.Ok)return;
 		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
-		_status.Text="Product image download could not start.";
+		_status.Text="無法開始下載商品圖片。";
 	}
 
 	private void OnImageDownload(long result,long responseCode,string[] headers,byte[] body)
 	{
 		var source=_pendingImageUrl;
 		if(result!=(long)HttpRequest.Result.Success || responseCode<200 || responseCode>=300 || body.Length==0)
-		{ _pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;_status.Text="Image download failed. Try a direct image address.";return; }
+		{ _pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;_status.Text="圖片下載失敗，請改用圖片的直接網址。";return; }
 		var image=new Image();
 		Error error=Error.FileUnrecognized;
 		if(body.Length>=8&&body[0]==137&&body[1]==80&&body[2]==78&&body[3]==71)error=image.LoadPngFromBuffer(body);
@@ -880,20 +880,20 @@ public partial class Main : Control
 			{
 				_pendingProductDimensions=ProductImagePage.TryFindDimensions(body,out var dimensions)?dimensions:null;
 				_downloadingProductImage=true;
-				_status.Text="Found product image; downloading…";
+				_status.Text="已找到商品圖片，下載中…";
 				Callable.From(()=>DownloadProductImage(imageUri)).CallDeferred();
 				return;
 			}
 			_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
-			_status.Text="No supported product image found. Try a direct PNG, JPEG or WebP address.";
+			_status.Text="找不到支援的商品圖片，請改用 PNG、JPEG 或 WebP 的直接網址。";
 			return;
 		}
 		var productDimensions=_pendingProductDimensions;
 		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
 		var directory=ProjectSettings.GlobalizePath("user://imports");
-		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="Cannot create image cache.";return;}
+		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="無法建立圖片快取。";return;}
 		var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
-		if(image.SavePng(path)!=Error.Ok){_status.Text="Cannot save downloaded image.";return;}
+		if(image.SavePng(path)!=Error.Ok){_status.Text="無法儲存下載的圖片。";return;}
 		RunHistoryEdit("image-url:"+path,()=>
 		{
 			ImportAsset(path,"photo");
@@ -905,12 +905,12 @@ public partial class Main : Control
 				imported.Depth=Mathf.Clamp(dimensions.Depth,.04f,20f);
 				RebuildItems();
 			}
-			var name=source==null?"Imported image":Path.GetFileNameWithoutExtension(source.AbsolutePath);
-			_project.Items.Last().Name=string.IsNullOrWhiteSpace(name)?"Imported image":Uri.UnescapeDataString(name);
+			var name=source==null?"匯入的圖片":Path.GetFileNameWithoutExtension(source.AbsolutePath);
+			_project.Items.Last().Name=string.IsNullOrWhiteSpace(name)?"匯入的圖片":Uri.UnescapeDataString(name);
 			MarkDirty();
 		});
 		ShowObjects();
-		_status.Text=productDimensions.HasValue?"Image imported with product dimensions":"Image imported";
+		_status.Text=productDimensions.HasValue?"圖片已匯入，並套用商品尺寸":"圖片已匯入";
 	}
 
 	private bool HandleSaveKey(InputEvent input)
@@ -931,7 +931,7 @@ public partial class Main : Control
 	{
 		BreakUndoMerge();
 		if(!path.EndsWith(".json",StringComparison.OrdinalIgnoreCase))path+=".homeform.json";
-		_project.Name=string.IsNullOrWhiteSpace(_projectName.Text)?"My home":_projectName.Text.Trim();
+		_project.Name=string.IsNullOrWhiteSpace(_projectName.Text)?"我的家":_projectName.Text.Trim();
 		RecordHistory();
 		var folder=Path.GetDirectoryName(path)!;
 		var assetFolder=Path.Combine(folder,Path.GetFileNameWithoutExtension(path)+"_assets");
@@ -946,18 +946,18 @@ public partial class Main : Control
 			item.AssetPath=Path.GetRelativePath(folder,target);
 		}
 		System.IO.File.WriteAllText(path,JsonSerializer.Serialize(clone,new JsonSerializerOptions{WriteIndented=true}));
-		_projectPath=path;_savedHistoryState=JsonSerializer.Serialize(_project);_status.Text="Saved";
+		_projectPath=path;_savedHistoryState=JsonSerializer.Serialize(_project);_status.Text="已儲存";
 	}
 
 	private void LoadProject(string path)
 	{
-		var data=JsonSerializer.Deserialize<HomeProject>(System.IO.File.ReadAllText(path))??throw new IOException("Invalid project.");
+		var data=JsonSerializer.Deserialize<HomeProject>(System.IO.File.ReadAllText(path))??throw new IOException("專案檔無效。");
 		if(data.Version!=1||data.Room==null||data.Items==null||data.Room.Width<1||data.Room.Width>30||data.Room.Depth<1||data.Room.Depth>30||data.Room.Height<1.8f||data.Room.Height>8)
-			throw new IOException("Unsupported or invalid project.");
+			throw new IOException("不支援或無效的專案檔。");
 		if(data.Items.Any(i=>i.Width<=0||i.Depth<=0||i.Height<=0||i.Width>30||i.Depth>30||i.Height>8))
-			throw new IOException("Project contains an invalid object.");
+			throw new IOException("專案含有無效的物件。");
 		var folder=Path.GetDirectoryName(path)!;
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
-		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="Opened";
+		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
 	}
 }

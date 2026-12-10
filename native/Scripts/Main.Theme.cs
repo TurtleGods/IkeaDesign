@@ -84,6 +84,11 @@ public partial class Main
 	{
 		FontNames = new[] { "Segoe UI", "SF Pro Text", "Helvetica Neue", "Noto Sans", "Arial" },
 		FontWeight = weight,
+		// Latin text keeps the platform UI face; Chinese falls back to the matching system face and weight.
+		Fallbacks = new Godot.Collections.Array<Font>
+		{
+			new SystemFont { FontNames = new[] { "Microsoft JhengHei UI", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC" }, FontWeight = weight }
+		},
 		Hinting = TextServer.Hinting.Light,
 		SubpixelPositioning = TextServer.SubpixelPositioning.Auto
 	};
@@ -144,7 +149,7 @@ public partial class Main
 		activeTab.ShadowColor = new Color(0, 0, 0, .07f); activeTab.ShadowSize = 2; activeTab.ShadowOffset = new Vector2(0, 1);
 		ButtonKind("TabButton", Flat(Transparent, 6, null, 12, 5), Flat(new Color(1, 1, 1, .55f), 6, null, 12, 5), activeTab, Flat(Transparent, 6, null, 12, 5), Ink2, Ink, Ink, LineStrong);
 		ButtonKind("TileButton", Flat(Surface, 8, Line, 4, 8), Flat(AccentSoft, 8, Accent, 4, 8), Flat(AccentSoft, 8, AccentPressed, 4, 8), Flat(Sunken, 8, Line, 4, 8), Ink2, AccentPressed, AccentPressed, LineStrong);
-		theme.SetFontSize("font_size", "TileButton", 11);
+		theme.SetFontSize("font_size", "TileButton", 12);
 		theme.SetConstant("h_separation", "TileButton", 5);
 		ButtonKind("RowButton", Flat(Transparent, 6, null, 8, 5), Flat(Sunken, 6, null, 8, 5), Flat(AccentSoft, 6, null, 8, 5), Flat(Transparent, 6, null, 8, 5), Ink, Ink, AccentPressed, LineStrong);
 		theme.SetConstant("h_separation", "RowButton", 8);

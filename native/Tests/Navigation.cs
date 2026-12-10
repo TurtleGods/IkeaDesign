@@ -102,7 +102,7 @@ public partial class Navigation : Node
                 throw new Exception("Person did not survive project reload.");
             Invoke(editor,"SetView",true);
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            var personButton=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="Place person");
+            var personButton=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="放置人物");
             var dragStart=personButton.GlobalPosition+personButton.Size/2;
             var dropWorld=new Vector3(1.5f-3.8f,0,6.9f-3.75f);
             var drop=Screen(dropWorld);
@@ -138,7 +138,7 @@ public partial class Navigation : Node
                 if(Field<Node3D>(editor,"_roomRoot").GetChildCount()==0) throw new Exception("Interior ceiling is missing.");
                 for(int frame=0;frame<4;frame++) await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
                 Field<SubViewport>(editor,"_viewport").GetTexture().GetImage().SavePng(ProjectSettings.GlobalizePath("res://../.tools/walk-mode-preview.png"));
-                var remove=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="Remove object");
+                var remove=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(x=>x.Text=="移除物件");
                 remove.EmitSignal(Godot.Button.SignalName.Pressed);
                 if(Field<bool>(editor,"_walkMode") || Field<Node3D>(editor,"_roomRoot").GetChildCount()!=0)
                     throw new Exception("Removing the active person did not restore editor mode and ceiling visibility.");

@@ -35,7 +35,7 @@ public partial class Main
     {
         if(_undoButton==null) return;
         _undoButton.Disabled=_undoSteps.Count==0;
-        _undoButton.TooltipText=$"Undo previous change (Ctrl+Z) · {_undoSteps.Count} / {UndoLimit} steps";
+        _undoButton.TooltipText=$"復原上一個變更（Ctrl+Z）· {_undoSteps.Count} / {UndoLimit} 步";
     }
 
     private void RecordHistory()
@@ -102,12 +102,12 @@ public partial class Main
     {
         if(_undoSteps.Count==0)
         {
-            _status.Text="No earlier action to undo";
+            _status.Text="沒有可復原的動作";
             return;
         }
         var snapshot=_undoSteps[^1];
         var restored=JsonSerializer.Deserialize<HomeProject>(snapshot.Json)
-            ?? throw new InvalidOperationException("Unable to restore project history.");
+            ?? throw new InvalidOperationException("無法還原專案歷程。");
         _undoSteps.RemoveAt(_undoSteps.Count-1);
         _restoringHistory=true;
         try
@@ -134,7 +134,7 @@ public partial class Main
             UpdateNavigationHint();
             _historyState=snapshot.Json;
             _historySelection=_selectedId;
-            _status.Text=_historyState==_savedHistoryState ? "Saved" : "Unsaved changes";
+            _status.Text=_historyState==_savedHistoryState ? "已儲存" : "尚未儲存";
         }
         finally
         {

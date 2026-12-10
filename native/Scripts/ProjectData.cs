@@ -6,14 +6,14 @@ public sealed class HomeProject
 {
 	public List<string> Notes { get; set; } = new();
 	public int Version { get; set; } = 1;
-	public string Name { get; set; } = "My home";
+	public string Name { get; set; } = "我的家";
 	public RoomData Room { get; set; } = new();
 	public List<ItemData> Items { get; set; } = new()
 	{
-		new ItemData { Kind = "sofa", Name = "Sofa", X = -1.1f, Z = .8f, Width = 2.0f, Depth = .9f, Height = .78f, Color = "#8b9a90" },
-		new ItemData { Kind = "table", Name = "Coffee table", X = -.8f, Z = -.4f, Width = 1.2f, Depth = .7f, Height = .42f, Color = "#9e7657" },
-		new ItemData { Kind = "cabinet", Name = "Kitchen cabinet", X = 1.35f, Z = -1.45f, Width = 2.0f, Depth = .6f, Height = .9f, Color = "#b9b7a4" },
-		new ItemData { Kind = "light", Name = "Ceiling light", X = 0, Z = 0, Width = .24f, Depth = .24f, Height = 2.6f, Color = "#fff0d5", Brightness = 2.0f, LightRange = 5.0f }
+		new ItemData { Kind = "sofa", Name = "沙發", X = -1.1f, Z = .8f, Width = 2.0f, Depth = .9f, Height = .78f, Color = "#8b9a90" },
+		new ItemData { Kind = "table", Name = "茶几", X = -.8f, Z = -.4f, Width = 1.2f, Depth = .7f, Height = .42f, Color = "#9e7657" },
+		new ItemData { Kind = "cabinet", Name = "廚櫃", X = 1.35f, Z = -1.45f, Width = 2.0f, Depth = .6f, Height = .9f, Color = "#b9b7a4" },
+		new ItemData { Kind = "light", Name = "吸頂燈", X = 0, Z = 0, Width = .24f, Depth = .24f, Height = 2.6f, Color = "#fff0d5", Brightness = 2.0f, LightRange = 5.0f }
 	};
 }
 
@@ -49,7 +49,7 @@ public sealed class ItemData
 	public float FixedGlassHeight { get; set; }
 	public string Id { get; set; } = System.Guid.NewGuid().ToString("N");
 	public string Kind { get; set; } = "box";
-	public string Name { get; set; } = "Object";
+	public string Name { get; set; } = "物件";
 	public float X { get; set; }
 	public float Y { get; set; }
 	public float Z { get; set; }

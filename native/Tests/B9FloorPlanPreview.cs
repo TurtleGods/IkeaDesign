@@ -14,11 +14,11 @@ public partial class B9FloorPlanPreview : Node
             var editor = GD.Load<PackedScene>("res://Main.tscn").Instantiate<Main>();
             AddChild(editor);
             var data=Field<HomeProject>(editor,"_project");
-            if(data.Name!="B9 floor plan" || data.Room.UseDefaultShell || data.Room.Height!=3.30f)
+            if(data.Name!="B9 平面圖" || data.Room.UseDefaultShell || data.Room.Height!=3.30f)
                 throw new Exception("Default B9 plan was not loaded.");
             if(data.Items.Count(x=>x.Kind=="column")!=5 || data.Items.Count(x=>x.Kind=="windowwall")!=5)
                 throw new Exception("Plan columns or windows are missing.");
-            if(data.Items.Single(x=>x.Name=="B9 upper-right east wall 314 cm").Kind!="wall")
+            if(data.Items.Single(x=>x.Name=="B9 右上東牆 314 cm").Kind!="wall")
                 throw new Exception("Bedroom 3's right-side wall must be solid.");
             foreach(var window in data.Items.Where(x=>x.Kind=="windowwall"))
                 if(window.SillHeight!=.56f || window.OpeningHeight!=1.66f || window.FixedGlassHeight!=.50f)
@@ -56,7 +56,7 @@ public partial class B9FloorPlanPreview : Node
                     throw new Exception("Sliding panels did not move onto separate tracks using the inspector control.");
             }
             slider.Value=0;
-            var westWindow=data.Items.Single(x=>x.Name=="B9 upper-left west window 190 cm");
+            var westWindow=data.Items.Single(x=>x.Name=="B9 左上西窗 190 cm");
             var windowMeshes=nodes[westWindow.Id].GetChildren().OfType<MeshInstance3D>().ToArray();
             if(!windowMeshes.Any(x=>x.Mesh is BoxMesh box && Math.Abs(box.Size.X-1.90f)<.001f && Math.Abs(x.Position.Y-1.06f)<.001f))
                 throw new Exception("The 190 cm window or 50 cm lower fixed glass divider is incorrect.");
@@ -69,7 +69,7 @@ public partial class B9FloorPlanPreview : Node
                 throw new Exception("B9 plan metadata did not survive saving and loading.");
             Invoke(editor,"SetView",true);
             for(int frame=0;frame<3;frame++) await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
-            var column=data.Items.Single(x=>x.Name=="B9 entrance column 120 x 80 cm");
+            var column=data.Items.Single(x=>x.Name=="B9 玄關柱 120 x 80 cm");
             var camera=Field<Camera3D>(editor,"_camera");
             var host=Field<SubViewportContainer>(editor,"_viewportHost");
             var point=host.GetGlobalTransformWithCanvas()*camera.UnprojectPosition(new Vector3(column.X,1,column.Z));

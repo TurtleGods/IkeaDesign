@@ -54,15 +54,17 @@ The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The loca
 
 ## Controls
 
+The interface is in Traditional Chinese.
+
 - Left click a piece to select it, then drag it across the floor.
 - Right drag in the 3D viewport to orbit.
 - Scroll to zoom.
-- Choose **New → Blank room** for an empty rectangular room or **New → B9 example floor plan** to reset the sample plan.
-- Choose **Walk**, place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
-- Use **Undo** or Ctrl+Z to reverse edits, and **Save** or Ctrl+S to save.
-- Use the left panel tabs (**Room**, **Objects**, **Import**) to build the scene, and the right panel for exact measurements and light controls. The status bar shows the latest message and the mouse controls for the current mode.
-- Select an object and choose **Export GLB** to save a standalone model file for another project or application.
-- Choose **Save to library** in the details panel, then find the model under **Objects → My model library**. The library is stored in the app's local user data directory.
+- Choose **新增 → 空白房間** for an empty rectangular room or **新增 → B9 範例平面圖** to reset the sample plan.
+- Choose **漫遊** (walk), place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
+- Use **復原** or Ctrl+Z to reverse edits, and **儲存** or Ctrl+S to save.
+- Use the left panel tabs (**房間**, **物件**, **匯入**) to build the scene, and the right panel for exact measurements and light controls. The status bar shows the latest message and the mouse controls for the current mode.
+- Select an object and choose **匯出 GLB** to save a standalone model file for another project or application.
+- Choose **存入模型庫** in the details panel, then find the model under **物件 → 我的模型庫**. The library is stored in the app's local user data directory.
 
 The light brightness and range controls change GPU rendering. Shadows are optional and off by default; no lighting physics solver is involved.
 

@@ -51,21 +51,21 @@ public partial class Main
 
     private void ChooseAiCli(string path)
     {
-        if (!File.Exists(path)) throw new IOException("The selected Modelado CLI was not found.");
+        if (!File.Exists(path)) throw new IOException("找不到選取的 Modelado CLI。");
         _aiCliPath = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(AiCliSettingPath)!);
         File.WriteAllText(AiCliSettingPath, _aiCliPath);
         ShowImport();
-        _status.Text = "Local AI generator selected";
+        _status.Text = "已選擇本機 AI 產生器";
     }
 
     private void ConfirmAiGeneration(string itemId)
     {
-        if (_aiGenerating) { _status.Text = "A 3D model is already being generated."; return; }
+        if (_aiGenerating) { _status.Text = "已有 3D 模型正在產生。"; return; }
         if (_aiCliPath == null || !File.Exists(_aiCliPath))
-        { _status.Text = "Choose the Modelado CLI on the Import tab first."; ShowImport(); return; }
+        { _status.Text = "請先在「匯入」分頁選擇 Modelado CLI。"; ShowImport(); return; }
         var item = _project.Items.FirstOrDefault(candidate => candidate.Id == itemId && candidate.Kind == "photo");
-        if (item == null || !File.Exists(item.AssetPath)) { _status.Text = "The selected photo is unavailable."; return; }
+        if (item == null || !File.Exists(item.AssetPath)) { _status.Text = "無法使用選取的照片。"; return; }
         _pendingAiItemId = itemId;
         _aiConfirmation.PopupCentered(new Vector2I(460, 150));
     }
@@ -85,7 +85,7 @@ public partial class Main
         _aiCancellation = new CancellationTokenSource();
         var cancellation = _aiCancellation.Token;
         _aiGenerating = true;
-        _status.Text = "Generating 3D model locally… first use may take several minutes.";
+        _status.Text = "正在本機產生 3D 模型…第一次使用可能需要幾分鐘。";
         _ = Task.Run(async () =>
         {
             try
@@ -108,24 +108,24 @@ public partial class Main
             {
                 if (work.Error != null) throw new IOException(work.Error);
                 if (work.Result is not { ExitCode: 0 })
-                    throw new IOException("Local AI generator failed: " + ShortAiError(work.Result?.Error));
+                    throw new IOException("本機 AI 產生器失敗：" + ShortAiError(work.Result?.Error));
                 if (!File.Exists(work.ModelPath) || new FileInfo(work.ModelPath).Length == 0)
-                    throw new IOException("Local AI generator did not create a GLB model.");
+                    throw new IOException("本機 AI 產生器沒有產生 GLB 模型。");
                 if (!ReferenceEquals(_project, work.Project))
-                    throw new IOException("The project changed before generation finished.");
+                    throw new IOException("產生完成前專案已變更。");
                 var item = _project.Items.FirstOrDefault(candidate => candidate.Id == work.ItemId && candidate.Kind == "photo" && candidate.AssetPath == work.PhotoPath);
-                if (item == null) throw new IOException("The source photo changed before generation finished.");
+                if (item == null) throw new IOException("產生完成前來源照片已變更。");
                 var document = new GltfDocument();
                 var state = new GltfState();
                 if (document.AppendFromFile(work.ModelPath, state) != Error.Ok)
-                    throw new IOException("The generated GLB could not be read.");
+                    throw new IOException("無法讀取產生的 GLB。");
                 var scene = document.GenerateScene(state) as Node3D;
-                if (scene == null) throw new IOException("The generated GLB has no 3D scene.");
+                if (scene == null) throw new IOException("產生的 GLB 沒有 3D 場景。");
                 try
                 {
                     var size = Bounds(scene).Size;
                     if (!size.IsFinite() || size.LengthSquared() < .0001f)
-                        throw new IOException("The generated GLB has no usable geometry.");
+                        throw new IOException("產生的 GLB 沒有可用的幾何。");
                 }
                 finally { scene.Free(); }
                 RunHistoryEdit("ai-model:" + item.Id, () =>
@@ -136,13 +136,13 @@ public partial class Main
                     ShowObjects();
                     MarkDirty();
                 });
-                _status.Text = "AI 3D model created. Size and placement were preserved.";
+                _status.Text = "AI 3D 模型已建立，尺寸與位置保持不變。";
             }
             catch (Exception ex)
             {
                 try { if (File.Exists(work.ModelPath)) File.Delete(work.ModelPath); }
                 catch (IOException) { }
-                _status.Text = "AI model failed: " + ex.Message;
+                _status.Text = "AI 模型產生失敗：" + ex.Message;
                 GD.PushError(ex.ToString());
             }
         }
@@ -151,7 +151,7 @@ public partial class Main
     private static string ShortAiError(string? error)
     {
         var message = error?.Trim();
-        if (string.IsNullOrEmpty(message)) return "see the generator's output.";
+        if (string.IsNullOrEmpty(message)) return "請查看產生器的輸出。";
         var line = message.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim() ?? message;
         return line.Length <= 180 ? line : line[..180];
     }
