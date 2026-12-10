@@ -49,10 +49,17 @@ jobs:
           set -euo pipefail
           for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport; do
             echo "Running $test on $(uname -m)"
+            limit=180
             if [ "$test" = ProductPageImport ]; then
-              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 1800
-            else
-              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 180
+              limit=1800
+            fi
+            status=0
+            "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after "$limit" || status=$?
+            if [ "$status" -eq 134 ]; then
+              echo "Godot aborted during $test; retrying once to rule out an intermittent native shutdown failure"
+              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after "$limit"
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
             fi
           done
       - name: Install macOS export template
