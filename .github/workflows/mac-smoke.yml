@@ -93,9 +93,11 @@ jobs:
           git -C .tools/modelado checkout --detach FETCH_HEAD
           test "$(git -C .tools/modelado rev-parse HEAD)" = "$revision"
           for rid in osx-arm64 osx-x64; do
+            target=arm64
+            if [ "$rid" = osx-x64 ]; then target=x64; fi
             dotnet publish .tools/modelado/tools/Modelado.Cli/Modelado.Cli.csproj \
               -c Release -r "$rid" --self-contained true \
-              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
+              -p:PlatformTarget="$target" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
               -o ".tools/modelado-publish/$rid"
             if [ "$rid" = osx-arm64 ]; then
               ".tools/modelado-publish/$rid/modelado-cli" --help > /dev/null
