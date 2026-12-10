@@ -1,0 +1,65 @@
+name: Windows package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Download Godot .NET editor and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -fL --retry 3 -o godot-mono.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_win64.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot editor download failed.' }
+          Expand-Archive godot-mono.zip -DestinationPath godot
+          $editorDirectory = Join-Path $PWD 'godot/Godot_v4.7.2-stable_mono_win64'
+          New-Item -ItemType File -Path (Join-Path $editorDirectory '_sc_') | Out-Null
+          $templateDirectory = Join-Path $editorDirectory 'editor_data/export_templates/4.7.2.stable.mono'
+          New-Item -ItemType Directory -Path $templateDirectory -Force | Out-Null
+          curl.exe -fL --retry 3 -o godot-templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz
+          if ($LASTEXITCODE -ne 0) { throw 'Godot export template download failed.' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD 'godot-templates.tpz'))
+          try {
+            foreach ($name in 'windows_release_x86_64.exe', 'windows_release_x86_64_console.exe', 'icudt_godot.dat', 'version.txt') {
+              $entry = $archive.GetEntry("templates/$name")
+              if ($null -eq $entry) { throw "Export template $name is missing." }
+              [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templateDirectory $name), $true)
+            }
+          }
+          finally { $archive.Dispose() }
+          "GODOT=$(Join-Path $editorDirectory 'Godot_v4.7.2-stable_mono_win64_console.exe')" >> $env:GITHUB_ENV
+      - name: Build C# project
+        run: dotnet build native/Homeform.csproj
+      - name: Import Godot project resources
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --editor --import --path native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Export and launch Windows app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          & $env:GODOT --headless --path native --export-release 'Windows Desktop' (Join-Path $PWD 'release/Homeform-Windows.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./package-windows.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./release/Homeform-Windows.exe --headless --quit-after 30
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homeform-Windows-x86_64
+          path: release/Homeform-Windows.zip
+          if-no-files-found: error
