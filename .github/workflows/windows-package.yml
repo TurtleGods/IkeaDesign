@@ -48,6 +48,11 @@ jobs:
         run: |
           & $env:GODOT --headless --editor --import --path native
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test product page import
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path native 'res://Tests/ProductPageImport.tscn' --quit-after 1800
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export and launch Windows app
         shell: pwsh
         run: |

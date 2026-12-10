@@ -47,9 +47,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview; do
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview ProductPageImport; do
             echo "Running $test on $(uname -m)"
-            "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 180
+            if [ "$test" = ProductPageImport ]; then
+              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 1800
+            else
+              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 180
+            fi
           done
       - name: Install macOS export template
         shell: bash
