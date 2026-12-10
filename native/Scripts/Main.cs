@@ -111,7 +111,8 @@ public partial class Main : Control
 		_projectName.TextChanged += value => RunHistoryEdit("project-name",()=>{_project.Name=value;MarkDirty();}); headerRow.AddChild(_projectName);
 		_status = Text("Local draft", 11, false, _muted); _status.AutowrapMode = TextServer.AutowrapMode.Off; _status.CustomMinimumSize = new Vector2(92, 0); headerRow.AddChild(_status);
 		var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }; headerRow.AddChild(spacer);
-		headerRow.AddChild(Action("New", NewProject));
+		headerRow.AddChild(Action("New blank", NewBlankProject));
+		headerRow.AddChild(Action("B9 example", NewProject));
 		headerRow.AddChild(Action("Open", () => OpenDialog("project-open")));
 		_undoButton=Action("Undo",Undo);
 		headerRow.AddChild(_undoButton);
@@ -885,7 +886,9 @@ public partial class Main : Control
 	private void SelectItem(string? id) { BreakUndoMerge();_selectedId=id;_historySelection=id;RebuildItems();ShowInspector(); }
 	private void UpdateItem(ItemData item,Action<ItemData> update) { update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
 	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();_status.Text=_historyState==_savedHistoryState?"Saved":"Unsaved changes"; }
-	private void NewProject() { ResetNavigation();_project=B9FloorPlan.Create();_projectPath=null;_selectedId=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
+	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
+	private void NewProject() => StartProject(B9FloorPlan.Create());
+	private void StartProject(HomeProject project) { ResetNavigation();_project=project;_projectPath=null;_selectedId=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
 
 	private void SetView(bool topView)
 	{

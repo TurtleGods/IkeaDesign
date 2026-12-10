@@ -39,6 +39,14 @@ jobs:
           echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
       - name: Build C# project
         run: dotnet build native/Homeform.csproj
-      - name: Run scene smoke test
+      - name: Import Godot project resources
         shell: bash
-        run: "$GODOT" --headless --path native res://Tests/Smoke.tscn --quit-after 120
+        run: "$GODOT" --headless --editor --import --path native
+      - name: Run editor tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview CatalogSofaPreview; do
+            echo "Running $test on $(uname -m)"
+            "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after 180
+          done

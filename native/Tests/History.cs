@@ -124,6 +124,9 @@ public partial class History : Node
                 throw new Exception("Undo did not restore the saved state.");
             Invoke(editor,"LoadProject",path);
             if(Steps()!=0) throw new Exception("Opening a project did not reset its history.");
+            Invoke(editor,"NewBlankProject");
+            if(Steps()!=0 || Project().Items.Count!=0 || !Project().Room.UseDefaultShell || Project().Name!="My home")
+                throw new Exception("Blank project must start with an empty editable room and clear history.");
             Invoke(editor,"NewProject");
             if(Steps()!=0 || Project().Name!="B9 floor plan") throw new Exception("New project did not start a new history.");
             var sliding=Project().Items.Single(x=>x.Kind=="slidingdoor");
@@ -139,7 +142,7 @@ public partial class History : Node
             slider.Value=25;
             slider.Value=0;
             if(Steps()!=0) throw new Exception("Returning a gesture to its original value must not leave an empty undo step.");
-            GD.Print("History passed: repeated Ctrl+Z, typing, dimensions, delete/selection restore, drag grouping, import, walking, 100-step limit, save state, project reset, sliding door.");
+            GD.Print("History passed: repeated Ctrl+Z, typing, dimensions, delete/selection restore, drag grouping, import, walking, 100-step limit, save state, blank/B9 project reset, sliding door.");
             GetTree().Quit();
         }
         catch(Exception error){GD.PushError(error.ToString());GetTree().Quit(1);}

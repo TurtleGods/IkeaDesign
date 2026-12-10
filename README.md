@@ -4,6 +4,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 
 ## Features available now
 
+- Start from an empty room or load the included B9 floor plan example. The B9 example has editable walls, columns, windows, a balcony sliding door and room notes.
 - Enter room width, depth and ceiling height in meters.
 - Place additional floor areas and ceiling panels with independent dimensions, elevation, rotation and finish.
 - Add dimension controlled door and window openings to the room's back and left walls.
@@ -13,7 +14,10 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Import a local product photo. A clear or transparent background produces an extruded outline that preserves concave shapes; other photos become a textured 3D size proxy. Both can be resized.
 - Paste a direct PNG, JPEG or WebP image URL from a furniture site to import it. A product page URL itself is not an image URL.
 - Import a local `.glb` model with its real 3D geometry.
+- Add a 204 cm sofa model from the catalog.
 - Switch between a perspective view and a top down floor plan.
+- Place a 170 cm person and walk through the plan using keyboard controls or a floor click. Sliding doors block movement until opened.
+- Undo recent edits with the Undo button or Ctrl+Z.
 - Save/open `.homeform.json` projects. Imported assets are copied beside the project file in an `_assets` folder so the project can move to another computer.
 
 A single product image does not reveal hidden sides or accurate dimensions. Photo objects use manually editable measurements; full AI reconstruction is not implemented. The RX 480 is useful for rendering but is not on AMD's current supported ROCm list, so an AI reconstruction backend needs separate hardware testing.
@@ -38,13 +42,16 @@ dotnet build native/Homeform.csproj
 
 The `release` directory contains a Windows build and a Universal 2 macOS ZIP. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A packaged build does **not** require the Godot editor or a separate .NET install.
 
-The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was built on Windows and has not yet been run on either Mac. It is not signed or notarized. Perform final Mac testing and signing on a Mac before distributing it.
+The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. It was built on Windows and has not yet been run on either Mac. It is not signed or notarized. The repository includes a macOS CI workflow for source tests on both architectures; packaged builds still need a Mac launch test and signing before distribution.
 
 ## Controls
 
 - Left click a piece to select it, then drag it across the floor.
 - Right drag in the 3D viewport to orbit.
 - Scroll to zoom.
+- Choose **New blank** for an empty rectangular room or **B9 example** to reset the sample plan.
+- Choose **Walk**, place a person on the floor, then use WASD or arrow keys. Click a reachable floor point to walk there; press Esc to exit.
+- Use **Undo** or Ctrl+Z to reverse edits.
 - Use the right side panel for exact measurements and light controls.
 
 The light brightness and range controls change GPU rendering. Shadows are optional and off by default; no lighting physics solver is involved.
