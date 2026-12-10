@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 
 public partial class Smoke : Node
 {
@@ -46,6 +47,11 @@ public partial class Smoke : Node
             if(!outlined||outline.Length<6||Geometry2D.IsPointInPolygon(new Vector2(32,20),outline)||
                 !Geometry2D.IsPointInPolygon(new Vector2(13,20),outline))
                 throw new Exception("Photo outline lost the concave cutout.");
+            var productPage = new Uri("https://www.ikea.com/us/en/p/example/");
+            var productHtml = Encoding.UTF8.GetBytes("<html><head><meta content='/images/product.jpg?size=large&amp;bg=white' property='og:image'></head></html>");
+            if(!ProductImagePage.TryFindImageUrl(productPage,productHtml,out var productImage) ||
+                productImage.ToString()!="https://www.ikea.com/images/product.jpg?size=large&bg=white")
+                throw new Exception("Product page image URL extraction failed.");
             Invoke(editor,"AddItem","doorway","Door opening");
             Invoke(editor,"AddItem","windowwall","Window wall");
             if(data.Items.Count!=7||itemNodes[data.Items.Last().Id].GetChildren().OfType<MeshInstance3D>().Count()<4)

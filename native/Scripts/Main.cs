@@ -32,6 +32,7 @@ public partial class Main : Control
 	private HttpRequest _imageRequest = null!;
 	private LineEdit? _imageUrlInput;
 	private Uri? _pendingImageUrl;
+	private bool _downloadingProductImage;
 	private bool _topView = true;
 	private bool _roomLightsEnabled;
 	private bool _dragging;
@@ -794,11 +795,11 @@ public partial class Main : Control
 		_left.AddChild(Action("Import product photo",()=>OpenDialog("photo"),true));
 		_left.AddChild(Text("Creates an extruded silhouette when the background is clear; otherwise a textured 3D size proxy. Set its dimensions after import.",11,false,_muted));
 		_left.AddChild(new HSeparator());
-		_left.AddChild(Text("Direct image URL",12,true));
-		_imageUrlInput = new LineEdit { PlaceholderText = "https://…/product.jpg" };
+		_left.AddChild(Text("Product page or image URL",12,true));
+		_imageUrlInput = new LineEdit { PlaceholderText = "https://…/product" };
 		_left.AddChild(_imageUrlInput);
-		_left.AddChild(Action("Import image URL",ImportImageUrl));
-		_left.AddChild(Text("Use the image address from IKEA or another site. Product page URLs do not contain the image itself.",10,false,_muted));
+		_left.AddChild(Action("Import from URL",ImportImageUrl));
+		_left.AddChild(Text("Paste a product page or a direct PNG, JPEG or WebP address. Product pages need an Open Graph or Twitter image tag.",10,false,_muted));
 		_left.AddChild(new HSeparator());
 		_left.AddChild(Action("Import GLB 3D model",()=>OpenDialog("model"),true));
 		_left.AddChild(Text("Loads actual geometry and textures from a GLB file.",11,false,_muted));
@@ -1145,27 +1146,49 @@ public partial class Main : Control
 
 	private void ImportImageUrl()
 	{
+		if(_pendingImageUrl!=null){_status.Text="An image download is already running.";return;}
 		var input = _imageUrlInput?.Text.Trim();
 		if (!Uri.TryCreate(input,UriKind.Absolute,out var uri) || (uri.Scheme!="https"&&uri.Scheme!="http"))
-		{ _status.Text="Enter a direct http(s) image URL.";return; }
-		var error = _imageRequest.Request(uri.ToString());
+		{ _status.Text="Enter an http(s) product page or image URL.";return; }
+		var error = _imageRequest.Request(uri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,text/html;q=0.9,*/*;q=0.8"});
 		if(error!=Error.Ok){_status.Text="Image download could not start.";return;}
 		_pendingImageUrl=uri;
+		_downloadingProductImage=false;
 		_status.Text="Downloading image…";
+	}
+
+	private void DownloadProductImage(Uri imageUri)
+	{
+		var error=_imageRequest.Request(imageUri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,*/*;q=0.5"});
+		if(error==Error.Ok)return;
+		_pendingImageUrl=null;_downloadingProductImage=false;
+		_status.Text="Product image download could not start.";
 	}
 
 	private void OnImageDownload(long result,long responseCode,string[] headers,byte[] body)
 	{
 		var source=_pendingImageUrl;
-		_pendingImageUrl=null;
 		if(result!=(long)HttpRequest.Result.Success || responseCode<200 || responseCode>=300 || body.Length==0)
-		{ _status.Text="Image download failed. Use a direct image address.";return; }
+		{ _pendingImageUrl=null;_downloadingProductImage=false;_status.Text="Image download failed. Try a direct image address.";return; }
 		var image=new Image();
 		Error error=Error.FileUnrecognized;
 		if(body.Length>=8&&body[0]==137&&body[1]==80&&body[2]==78&&body[3]==71)error=image.LoadPngFromBuffer(body);
 		else if(body.Length>=3&&body[0]==255&&body[1]==216&&body[2]==255)error=image.LoadJpgFromBuffer(body);
 		else if(body.Length>=12&&body[0]==82&&body[1]==73&&body[2]==70&&body[3]==70&&body[8]==87&&body[9]==69&&body[10]==66&&body[11]==80)error=image.LoadWebpFromBuffer(body);
-		if(error!=Error.Ok||image.IsEmpty()) { _status.Text="The URL did not return a PNG, JPEG or WebP image.";return; }
+		if(error!=Error.Ok||image.IsEmpty())
+		{
+			if(!_downloadingProductImage&&source!=null&&ProductImagePage.TryFindImageUrl(source,body,out var imageUri))
+			{
+				_downloadingProductImage=true;
+				_status.Text="Found product image; downloading…";
+				Callable.From(()=>DownloadProductImage(imageUri)).CallDeferred();
+				return;
+			}
+			_pendingImageUrl=null;_downloadingProductImage=false;
+			_status.Text="No supported product image found. Try a direct PNG, JPEG or WebP address.";
+			return;
+		}
+		_pendingImageUrl=null;_downloadingProductImage=false;
 		var directory=ProjectSettings.GlobalizePath("user://imports");
 		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="Cannot create image cache.";return;}
 		var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
