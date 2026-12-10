@@ -38,6 +38,10 @@ public partial class Main : Control
 	private float _yaw = .7f;
 	private float _pitch = .58f;
 	private float _distance = 10.5f;
+	private string? _selectedRoomSurface;
+	private string? _draggingRoomSurface;
+	private Vector3 _roomDragStart;
+	private float _roomDragInitialSize;
 
 	public override void _Ready()
 	{
@@ -62,9 +66,9 @@ public partial class Main : Control
 		_camera = new Camera3D { Current = true, Fov = 42, Near = .05f, Far = 100 };
 		world.AddChild(_camera);
 		var environment = new WorldEnvironment();
-		environment.Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("#e9ece9"), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = .4f };
+		environment.Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("#e9e6df"), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = .78f };
 		world.AddChild(environment);
-		var sun = new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), LightEnergy = .65f, ShadowEnabled = false };
+		var sun = new DirectionalLight3D { RotationDegrees = new Vector3(-75, -30, 0), LightEnergy = .17f, ShadowEnabled = true, ShadowOpacity = .5f, DirectionalShadowMaxDistance = 28 };
 		world.AddChild(sun);
 	}
 
@@ -101,19 +105,57 @@ public partial class Main : Control
 			}
 			return;
 		}
-		Box(_roomRoot, new Vector3(r.Width, .08f, r.Depth), new Vector3(0, -.04f, 0), r.FloorColor);
+		BuildWorkspaceGrid();
+		RoomSurfaceBox(new Vector3(r.Width, .08f, r.Depth), new Vector3(0, -.04f, 0), r.FloorColor, "Floor");
 		BuildRoomWall(r, "Back");
 		BuildRoomWall(r, "Left");
 		if (r.ShowCeiling || _walkMode)
 		{
 			var ceiling = Box(_roomRoot, new Vector3(r.Width, .06f, r.Depth), new Vector3(0, r.Height, 0), r.CeilingColor);
+			ceiling.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 			var material = (StandardMaterial3D)ceiling.MaterialOverride;
 			material.CullMode = BaseMaterial3D.CullModeEnum.Front;
 		}
-		for (float x = -r.Width/2; x <= r.Width/2 + .01f; x += .5f)
+		if(_topView) for (float x = -r.Width/2; x <= r.Width/2 + .01f; x += .5f)
 			Box(_roomRoot, new Vector3(.006f, .002f, r.Depth), new Vector3(x, .005f, 0), "#b5b3aa");
-		for (float z = -r.Depth/2; z <= r.Depth/2 + .01f; z += .5f)
+		if(_topView) for (float z = -r.Depth/2; z <= r.Depth/2 + .01f; z += .5f)
 			Box(_roomRoot, new Vector3(r.Width, .002f, .006f), new Vector3(0, .005f, z), "#b5b3aa");
+	}
+
+	private void BuildWorkspaceGrid()
+	{
+		if(_topView || _walkMode) return;
+		var ground=Box(_roomRoot,new Vector3(40,.02f,40),new Vector3(0,-.12f,0),"#e8e5df");
+		ground.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+		var lines=new ImmediateMesh();
+		lines.SurfaceBegin(Mesh.PrimitiveType.Lines);
+		for(float coordinate=-20;coordinate<=20;coordinate+=1f)
+		{
+			lines.SurfaceAddVertex(new Vector3(coordinate,-.104f,-20));
+			lines.SurfaceAddVertex(new Vector3(coordinate,-.104f,20));
+			lines.SurfaceAddVertex(new Vector3(-20,-.104f,coordinate));
+			lines.SurfaceAddVertex(new Vector3(20,-.104f,coordinate));
+		}
+		lines.SurfaceEnd();
+		_roomRoot.AddChild(new MeshInstance3D { Mesh=lines,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off,
+			MaterialOverride=new StandardMaterial3D { AlbedoColor=new Color(.76f,.73f,.68f,.45f),Transparency=BaseMaterial3D.TransparencyEnum.Alpha,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded } });
+	}
+
+	private MeshInstance3D RoomSurfaceBox(Vector3 size,Vector3 position,string color,string surface)
+	{
+		var mesh=Box(_roomRoot,size,position,color);
+		var body=new StaticBody3D();
+		body.SetMeta("room_surface",surface);
+		body.Position=position;
+		body.AddChild(new CollisionShape3D { Shape=new BoxShape3D { Size=size } });
+		_roomRoot.AddChild(body);
+		if(_selectedRoomSurface==surface)
+		{
+			var outlineRoot=new Node3D { Position=position };
+			_roomRoot.AddChild(outlineRoot);
+			AddSelection(outlineRoot,new ItemData { Kind="ceilingpanel",Width=size.X,Height=size.Y,Depth=size.Z });
+		}
+		return mesh;
 	}
 
 	private void BuildRoomWall(RoomData room, string wall)
@@ -160,8 +202,8 @@ public partial class Main : Control
 
 	private MeshInstance3D RoomWallBox(RoomData room, string wall, float length, float height, float along, float elevation, float thickness, string color)
 		=> wall == "Back"
-			? Box(_roomRoot, new Vector3(length, height, thickness), new Vector3(along, elevation, -room.Depth / 2), color)
-			: Box(_roomRoot, new Vector3(thickness, height, length), new Vector3(-room.Width / 2, elevation, along), color);
+			? RoomSurfaceBox(new Vector3(length, height, thickness), new Vector3(along, elevation, -room.Depth / 2), color, "Back")
+			: RoomSurfaceBox(new Vector3(thickness, height, length), new Vector3(-room.Width / 2, elevation, along), color, "Left");
 
 	private void RebuildItems()
 	{
@@ -574,7 +616,7 @@ public partial class Main : Control
 		}
 		edges.SurfaceEnd();
 		var outline = new MeshInstance3D { Name="SelectionOutline", Mesh=edges, Position=new Vector3(0,centerY,0), CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
-		outline.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("#df9c32"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+		outline.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("#2875c7"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
 		root.AddChild(outline);
 	}
 
@@ -592,23 +634,33 @@ public partial class Main : Control
 		var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z,Y=kind=="ceilingpanel"?_project.Room.Height:0 };
 		if(kind=="catalogsofa"){item.Width=2.04f;item.Depth=.89f;item.Height=.78f;item.Color="#a18c76";}
 		if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
-		if(kind=="floorzone")item.Color="#b58f70";
+		if(kind=="floorzone")item.Color=_project.Room.FloorColor;
 		if(kind=="ceilingpanel")item.Color=_project.Room.CeilingColor;
 		if(kind=="windowwall"){item.OpeningWidth=1.2f;item.OpeningHeight=1.1f;item.SillHeight=.85f;}
 		_project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
 	}
 
-	private void SelectItem(string? id) { BreakUndoMerge();_selectedId=id;_historySelection=id;RebuildItems();ShowInspector();RevealSelectedRow(); }
+	private void SelectItem(string? id) { BreakUndoMerge();bool hadRoomSurface=_selectedRoomSurface!=null;_selectedRoomSurface=null;_selectedId=id;_historySelection=id;if(hadRoomSurface)RebuildRoom();RebuildItems();ShowInspector();RevealSelectedRow(); }
+	private void SelectRoomSurface(string surface)
+	{
+		BreakUndoMerge();
+		_selectedId=null;
+		_selectedRoomSurface=surface;
+		RebuildItems();
+		RebuildRoom();
+		ShowRoomControls();
+	}
 	private void UpdateItem(ItemData item,Action<ItemData> update) { update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
 	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();_status.Text=_historyState==_savedHistoryState?"已儲存":"尚未儲存"; }
 	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
 	private void NewProject() => StartProject(B9FloorPlan.Create());
-	private void StartProject(HomeProject project) { ResetNavigation();_project=project;_projectPath=null;_selectedId=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
+	private void StartProject(HomeProject project) { ResetNavigation();_project=project;_projectPath=null;_selectedId=null;_selectedRoomSurface=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
 
 	private void SetView(bool topView)
 	{
 		if(_walkMode) ExitWalk();
 		_topView=topView;
+		RebuildRoom();
 		RebuildItems();
 		UpdateCamera();
 	}
@@ -648,7 +700,7 @@ public partial class Main : Control
 		if(HandleUndoKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleSaveKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleNavigationKey(input)){GetViewport().SetInputAsHandled();return;}
-		if (!_dragging && !_orbiting && !_panning) return;
+		if (!_dragging && _draggingRoomSurface==null && !_orbiting && !_panning) return;
 		bool release = input is InputEventMouseButton button && !button.Pressed
 			&& (button.ButtonIndex == MouseButton.Left || button.ButtonIndex == MouseButton.Right || button.ButtonIndex == MouseButton.Middle);
 		if (input is InputEventMouseMotion || release)
@@ -662,13 +714,16 @@ public partial class Main : Control
 	{
 		if (what != NotificationApplicationFocusOut) return;
 		bool wasDragging = _dragging;
+		bool wasDraggingRoom = _draggingRoomSurface!=null;
 		_dragging = false;
+		_draggingRoomSurface = null;
 		_orbiting = false;
 		_panning = false;
 		_movementKeys.Clear();
 		_walkPath.Clear();
 		BreakUndoMerge();
-		if (wasDragging) ShowInspector();
+		if (wasDraggingRoom) ShowRoomControls();
+		else if (wasDragging) ShowInspector();
 	}
 
 	private void OnViewportInput(InputEvent input)
@@ -681,7 +736,12 @@ public partial class Main : Control
 			if(button.ButtonIndex==MouseButton.Right){_orbiting=button.Pressed;_lastMouse=button.Position;return;}
 			if(button.ButtonIndex==MouseButton.Left)
 			{
-				if(!button.Pressed){if(_dragging)ShowInspector();_dragging=false;BreakUndoMerge();return;}
+				if(!button.Pressed)
+				{
+					if(_draggingRoomSurface!=null) ShowRoomControls();
+					else if(_dragging) ShowInspector();
+					_dragging=false;_draggingRoomSurface=null;BreakUndoMerge();return;
+				}
 				var origin=_camera.ProjectRayOrigin(button.Position);
 				var direction=_camera.ProjectRayNormal(button.Position);
 				var query=PhysicsRayQueryParameters3D.Create(origin,origin+direction*100);
@@ -691,6 +751,17 @@ public partial class Main : Control
 					var id=collider.GetMeta("item_id").AsString();SelectItem(id);
 					var item=_project.Items.First(x=>x.Id==id);
 					if(FloorPoint(button.Position,out var point)){_dragOffset=new Vector3(item.X,0,item.Z)-point;_dragging=true;}
+				}
+				else if(hit.TryGetValue("collider",out colliderValue) && colliderValue.AsGodotObject() is StaticBody3D roomCollider && roomCollider.HasMeta("room_surface"))
+				{
+					var surface=roomCollider.GetMeta("room_surface").AsString();
+					SelectRoomSurface(surface);
+					if(surface!="Floor" && FloorPoint(button.Position,out var start))
+					{
+						_draggingRoomSurface=surface;
+						_roomDragStart=start;
+						_roomDragInitialSize=surface=="Back" ? _project.Room.Depth : _project.Room.Width;
+					}
 				}
 				else SelectItem(null);
 			}
@@ -702,6 +773,15 @@ public partial class Main : Control
 			{
 				var item=_project.Items.FirstOrDefault(x=>x.Id==_selectedId);
 					if(item!=null){item.X=Mathf.Clamp(point.X+_dragOffset.X,-_project.Room.Width/2+.1f,_project.Room.Width/2-.1f);item.Z=Mathf.Clamp(point.Z+_dragOffset.Z,-_project.Room.Depth/2+.1f,_project.Room.Depth/2-.1f);_itemNodes[item.Id].Position=new Vector3(item.X,item.Y,item.Z);InvalidateWalkNavigation();MarkDirty();}
+			}
+			if(_draggingRoomSurface is { } surface && FloorPoint(motion.Position,out var roomPoint))
+			{
+				var delta=surface=="Back" ? roomPoint.Z-_roomDragStart.Z : roomPoint.X-_roomDragStart.X;
+				var size=Mathf.Clamp(_roomDragInitialSize-delta*2,1,30);
+				if(surface=="Back" && !Mathf.IsEqualApprox(size,_project.Room.Depth)) _project.Room.Depth=size;
+				else if(surface=="Left" && !Mathf.IsEqualApprox(size,_project.Room.Width)) _project.Room.Width=size;
+				else { _lastMouse=motion.Position;return; }
+				RebuildRoom();UpdateCamera();MarkDirty();
 			}
 			_lastMouse=motion.Position;
 		}
@@ -958,6 +1038,6 @@ public partial class Main : Control
 			throw new IOException("專案含有無效的物件。");
 		var folder=Path.GetDirectoryName(path)!;
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
-		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
+		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_selectedRoomSurface=null;_draggingRoomSurface=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
 	}
 }

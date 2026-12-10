@@ -35,6 +35,10 @@ public partial class UiPreview : Node
             Invoke(editor,"SetView",false);
             Invoke(editor,"ShowRoomControls");
             await Shot("4-blank-3d-room");
+            Invoke(editor,"SelectRoomSurface","Floor");
+            await Shot("4a-floor-selected");
+            Invoke(editor,"SelectRoomSurface","Back");
+            await Shot("4b-wall-selected");
             Invoke(editor,"AddRoomOpening","Back",true);
             Invoke(editor,"SelectItem",new object?[]{null}!);
             await Shot("5-blank-room-opening");

@@ -35,7 +35,7 @@ public static class B9FloorPlan
             items.Add(item);
             return item;
         }
-        void Floor(string name,float x,float z,float width,float depth,string color="#ae8965",string label="",bool outdoor=false)
+        void Floor(string name,float x,float z,float width,float depth,string color="#aa9f92",string label="",bool outdoor=false)
         {
             var item=Add("floorzone",name,x+width/2,z+depth/2,width,depth,.04f,color);
             item.PlanLabel=label;
@@ -44,7 +44,7 @@ public static class B9FloorPlan
         ItemData Segment(string kind,string name,float x1,float z1,float x2,float z2,float thickness=.12f)
         {
             var delta = new Vector2(x2-x1,z2-z1);
-            var item = Add(kind,name,(x1+x2)/2,(z1+z2)/2,delta.Length(),thickness,height,"#b9b5a2");
+            var item = Add(kind,name,(x1+x2)/2,(z1+z2)/2,delta.Length(),thickness,height,"#d7d1c8");
             item.Rotation = -delta.Angle();
             return item;
         }

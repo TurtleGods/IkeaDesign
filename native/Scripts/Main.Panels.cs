@@ -277,6 +277,11 @@ public partial class Main
 		var item = _project.Items.FirstOrDefault(x => x.Id == _selectedId);
 		if (item == null)
 		{
+			if(_selectedRoomSurface!=null && _project.Room.UseDefaultShell)
+			{
+				ShowRoomSurfaceInspector(_selectedRoomSurface);
+				return;
+			}
 			_right.AddChild(Gap(28));
 			var mark = Glyph("pointer", 30, LineStrong);
 			mark.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -404,5 +409,35 @@ public partial class Main
 		export.TooltipText = "把這個物件存成獨立的 .glb 模型";
 		reuse.AddChild(export);
 		_right.AddChild(Wide(Action("移除物件", () => { _project.Items.Remove(item); _selectedId = null; RebuildItems(); ShowObjects(); MarkDirty(); }, "DangerButton", "trash")));
+	}
+
+	private void ShowRoomSurfaceInspector(string surface)
+	{
+		var room=_project.Room;
+		bool floor=surface=="Floor";
+		var title=floor ? "地板" : surface=="Back" ? "後牆" : "左牆";
+		Section(_right,title,floor ? "在 3D 畫面點選地板，再調整尺寸與顏色。" : "在 3D 畫面拖動牆面可調整房間尺寸，也可輸入精確數值。");
+		Section(_right,"尺寸");
+		var dimensions=Row(_right);
+		Number(dimensions,"房間寬",room.Width,1,30,.1,v => { room.Width=(float)v;RebuildRoom();UpdateCamera();MarkDirty(); });
+		Number(dimensions,"房間深",room.Depth,1,30,.1,v => { room.Depth=(float)v;RebuildRoom();UpdateCamera();MarkDirty(); });
+		if(!floor)
+		{
+			var height=Row(_right);
+			Number(height,"牆高",room.Height,1.8,8,.1,v => { room.Height=(float)v;RebuildRoom();UpdateCamera();MarkDirty(); });
+			height.AddChild(new Control { SizeFlagsHorizontal=SizeFlags.ExpandFill });
+		}
+		Section(_right,"表面");
+		ColorField(_right,"顏色",floor ? room.FloorColor : room.WallColor,c =>
+		{
+			if(floor) room.FloorColor=c; else room.WallColor=c;
+			RebuildRoom();MarkDirty();
+		});
+		if(!floor)
+		{
+			Section(_right,"牆面開口");
+			_right.AddChild(Wide(Action("加入門洞",() => AddRoomOpening(surface,false),"Button","plus")));
+			_right.AddChild(Wide(Action("加入窗戶",() => AddRoomOpening(surface,true),"Button","plus")));
+		}
 	}
 }

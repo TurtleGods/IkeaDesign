@@ -23,9 +23,9 @@ public sealed class RoomData
 	public float Width { get; set; } = 5.8f;
 	public float Depth { get; set; } = 4.4f;
 	public float Height { get; set; } = 2.8f;
-	public string FloorColor { get; set; } = "#ae8965";
-	public string WallColor { get; set; } = "#b9b5a2";
-	public string CeilingColor { get; set; } = "#dfd5c3";
+	public string FloorColor { get; set; } = "#aa9f92";
+	public string WallColor { get; set; } = "#d7d1c8";
+	public string CeilingColor { get; set; } = "#eeeae4";
 	public bool ShowCeiling { get; set; }
 	public List<RoomOpeningData> Openings { get; set; } = new();
 }

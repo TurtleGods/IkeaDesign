@@ -18,6 +18,23 @@ public partial class Interaction : Node
             var camera = Field<Camera3D>(editor,"_camera");
             var host = Field<SubViewportContainer>(editor,"_viewportHost");
             var data = Field<HomeProject>(editor,"_project");
+            var floorScreen=host.GetGlobalTransformWithCanvas()*camera.UnprojectPosition(new Vector3(2.3f,0,1.5f));
+            GetViewport().PushInput(new InputEventMouseButton { Position=floorScreen,GlobalPosition=floorScreen,ButtonIndex=MouseButton.Left,Pressed=true },true);
+            if(Field<string>(editor,"_selectedRoomSurface")!="Floor")
+                throw new Exception("Clicking the empty floor did not open its surface controls.");
+            GetViewport().PushInput(new InputEventMouseButton { Position=floorScreen,GlobalPosition=floorScreen,ButtonIndex=MouseButton.Left,Pressed=false },true);
+            for(int frame=0;frame<2;frame++) await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+            var wallScreen=host.GetGlobalTransformWithCanvas()*camera.UnprojectPosition(new Vector3(0,1.45f,-data.Room.Depth/2));
+            GetViewport().PushInput(new InputEventMouseButton { Position=wallScreen,GlobalPosition=wallScreen,ButtonIndex=MouseButton.Left,Pressed=true },true);
+            if(Field<string>(editor,"_selectedRoomSurface")!="Back")
+                throw new Exception("Clicking the back wall did not open its surface controls.");
+            float depthBefore=data.Room.Depth;
+            var wallDrag=wallScreen+new Vector2(0,18);
+            GetViewport().PushInput(new InputEventMouseMotion { Position=wallDrag,GlobalPosition=wallDrag,Relative=wallDrag-wallScreen,ButtonMask=MouseButtonMask.Left },true);
+            GetViewport().PushInput(new InputEventMouseButton { Position=wallDrag,GlobalPosition=wallDrag,ButtonIndex=MouseButton.Left,Pressed=false },true);
+            if(Math.Abs(data.Room.Depth-depthBefore)<.01f)
+                throw new Exception("Dragging the wall did not resize the room.");
+            for(int frame=0;frame<2;frame++) await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
             var item = data.Items.First(x=>x.Kind=="sofa");
             var point = camera.UnprojectPosition(new Vector3(item.X,item.Height*.6f,item.Z));
             var screen = host.GetGlobalTransformWithCanvas()*point;
