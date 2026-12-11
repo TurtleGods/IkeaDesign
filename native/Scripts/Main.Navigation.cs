@@ -25,6 +25,7 @@ public partial class Main
 
     public override void _ExitTree()
     {
+        _updateCancellation?.Cancel();
         InvalidateWalkNavigation();
     }
 

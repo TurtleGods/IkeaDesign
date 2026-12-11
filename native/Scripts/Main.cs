@@ -56,6 +56,7 @@ public partial class Main : Control
 		ResetHistory();
 		SetProcess(true);
 		GD.Print($"Homeform ready: {_project.Room.Width} x {_project.Room.Depth} m, {_project.Items.Count} objects");
+		InitializeUpdates();
 	}
 
 	private void BuildWorld()

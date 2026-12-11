@@ -187,6 +187,7 @@ public partial class Main
 		_navigationHint.AutowrapMode = TextServer.AutowrapMode.Off;
 		_navigationHint.VerticalAlignment = VerticalAlignment.Center;
 		row.AddChild(_navigationHint);
+		row.AddChild(Action("檢查更新", () => { if (_stagedUpdate != null) ShowUpdateRestart(); else _ = CheckForUpdates(true); }, "GhostButton"));
 		RefreshStatusTone();
 		return bar;
 	}

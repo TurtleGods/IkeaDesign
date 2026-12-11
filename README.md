@@ -120,6 +120,55 @@ dotnet build native/Homeform.csproj
 
 ## Packaged builds
 
+### In-app updates (0.1.4 and newer)
+
+Packaged desktop builds check the public `TurtleGods/IkeaDesign` GitHub Releases
+feed in the background at startup. Choose **檢查更新** in the status bar to check
+again. The update window lists release notes, application updates and new/updated
+model and material packs. Downloads start only when selected, show progress and
+can be cancelled. Offline use is unaffected. Editor and headless launches skip
+the automatic network check; the editor can still check/install data packs manually.
+
+Pack updates use the existing validated ZIP installers and refresh the catalog;
+historical versions remain available to saved projects. Application updates stage
+the entire Windows payload or macOS `.app` beside the installation. Save the
+current project, then choose **更新並重新啟動**. A detached updater waits for exit,
+backs up the previous application, installs the staged version and restarts with
+the saved project. The new application must acknowledge startup within 60 seconds;
+otherwise the updater attempts to restore and reopen the previous version.
+User projects and packs are not replaced. Updating requires a writable installation;
+on macOS move the app out of the downloaded disk image/translocated location first.
+macOS updates retain the existing signing/notarization limitations of these builds.
+
+Release conventions used by the updater:
+
+- Application tags: `vMAJOR.MINOR.PATCH`, with `Homeform-Windows.zip` and/or
+  `Homeform-macOS.zip`. Windows ZIPs contain the EXE, PCK and
+  `data_Homeform_windows_x86_64`; macOS ZIPs contain a single `.app`.
+- Model tags: `models-<slug>-vMAJOR.MINOR.PATCH`; the catalog ID must be
+  `homeform-<slug>` (for example `models-lounge-v1.5.0` / `homeform-lounge`).
+- Material tags: `materials-<slug>-vMAJOR.MINOR.PATCH`; the same ID convention
+  applies, with `materials-starter` mapping to the existing `homeform-surfaces` ID.
+- Each pack release has exactly one installable ZIP. Each ZIP needs GitHub's
+  SHA-256 asset digest or a `<ZIP name>.sha256` attachment. The existing pack and
+  desktop release workflows publish these checksums. Drafts and prereleases are
+  ignored; semantic version comparison prevents downgrades across all release pages.
+- Before publishing an application version, keep `native/Homeform.csproj`'s
+  `Version`, `native/project.godot`'s `config/version` and both macOS version fields
+  in `native/export_presets.cfg` equal. Publish tested packages through the existing
+  desktop release workflow. Version 0.1.3 and earlier require one manual install
+  of 0.1.4 or newer before in-app updates are available.
+
+Update downloads, helper logs and `last-result.txt` live in `user://updates/`.
+Previous application backups are retained in `.homeform-backup-*` directories
+inside the Windows installation or `*.app.homeform-backup-*` beside the macOS app;
+they can be removed manually after verifying an update. Failed or postponed staging
+directories use `.homeform-update-*` beside the installation.
+
+Run `dotnet run --project tests/Updates/Updates.csproj` for offline HTTP-fixture and
+replacement tests, and run `res://Tests/Updates.tscn` in Godot for the update UI and
+unsaved-project guard. Both desktop CI workflows include these checks.
+
 The `release` directory may contain local builds; the CI artifacts are the current installable packages. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A CI packaged build does **not** require the Godot editor or a separate .NET install.
 
 For a downloadable Windows build, open the [Windows package workflow](.github/workflows/windows-package.yml), choose a successful run and download its `Homeform-Windows-x86_64` artifact. The workflow builds, launches and packages the app on a clean Windows runner. After exporting the Windows preset locally into `release`, run `./package-windows.ps1` to rebuild the ZIP without Godot's temporary export files.

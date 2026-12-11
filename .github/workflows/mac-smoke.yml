@@ -31,6 +31,8 @@ jobs:
           echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
       - name: Build C# project
         run: dotnet build native/Homeform.csproj
+      - name: Test release downloads and application replacement
+        run: dotnet run --project tests/Updates/Updates.csproj
       - name: Import Godot project resources
         shell: bash
         run: |
@@ -41,7 +43,7 @@ jobs:
           python3 tools/run_godot_tests.py --godot "$GODOT" --path native \
             Smoke Interaction Navigation History B9FloorPlanPreview B03F07FloorPlanPreview ModelPacks \
             ItemPlacement WallClearanceTest AirConditionerModels LightingControls \
-            LightOcclusion FloorLampEmitter SurfaceMaterials
+            LightOcclusion FloorLampEmitter SurfaceMaterials Updates
       - name: Upload test diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
