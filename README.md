@@ -1,5 +1,10 @@
 # Homeform Studio
 
+Download the latest application: [Windows ZIP](https://github.com/TurtleGods/IkeaDesign/releases/latest/download/Homeform-Windows.zip)
+or [macOS universal ZIP](https://github.com/TurtleGods/IkeaDesign/releases/latest/download/Homeform-macOS.zip).
+The [white-wall and continuous porcelain material pack 1.0.0](https://github.com/TurtleGods/IkeaDesign/releases/tag/materials-starter-v1.0.0)
+is also available as a separate ZIP for in-app installation (requires Homeform 0.1.3 or newer).
+
 White plaster and continuous, grout-free white porcelain are included. Select a
 floor or wall and use **材質** to choose a finish, set its repeat size in metres,
 or rotate the texture independently of the object. Additional material ZIPs can

@@ -1,5 +1,9 @@
 # Homeform Surfaces 1.0.0
 
+[Download Homeform-Surfaces-1.0.0.zip](https://github.com/TurtleGods/IkeaDesign/releases/download/materials-starter-v1.0.0/Homeform-Surfaces-1.0.0.zip)
+from [GitHub Releases](https://github.com/TurtleGods/IkeaDesign/releases/tag/materials-starter-v1.0.0).
+Requires Homeform 0.1.3 or newer; earlier application versions cannot install material packs.
+
 The application includes white plaster and a continuous white porcelain finish.
 Select a floor, wall, column, ceiling panel or opening wall, then use **材質** in
 the inspector. The default room also has floor/wall material selectors in **房間**.
