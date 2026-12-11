@@ -15,8 +15,8 @@ public partial class SeatSelection : Node
         Directory.CreateDirectory(temp);
         try
         {
-            // Original published sofa has no extras.homeform_properties at all.
-            var original = ProjectSettings.GlobalizePath("res://../model-packs/lounge/Homeform-Lounge-1.0.0.zip");
+            // Simulate the original sofa schema without extras.homeform_properties.
+            var original = ModelPackFixtures.Lounge("1.0.0", temp);
             var legacyPath = Path.Combine(temp, "legacy-sofa.glb");
             using (var archive = ZipFile.OpenRead(original))
             using (var input = archive.Entries.Single(e => e.FullName.EndsWith(".glb", StringComparison.Ordinal)).Open())

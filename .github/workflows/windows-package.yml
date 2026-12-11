@@ -49,7 +49,10 @@ jobs:
       - name: Build local AI test helper
         run: dotnet build tests/FakeAiGenerator/FakeAiGenerator.csproj
       - name: Verify manually built furniture pack
-        run: python tools/build_model_pack.py --check
+        run: |
+          python tools/build_model_pack.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code -- model-packs/starter/models model-packs/starter/catalog.json
       - name: Import Godot project resources
         shell: pwsh
         run: |

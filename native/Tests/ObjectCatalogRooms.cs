@@ -16,7 +16,7 @@ public partial class ObjectCatalogRooms : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var original = ProjectSettings.GlobalizePath("res://../model-packs/lounge/Homeform-Lounge-1.2.0.zip");
+            var original = ModelPackFixtures.Lounge("1.2.0", temp);
             var storage = Path.Combine(temp, "installed");
             var preview = ModelPackStore.Inspect(original);
             ModelPackStore.Install(original, storage, preview.Sha256);

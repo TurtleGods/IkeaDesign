@@ -13,7 +13,7 @@ public partial class FurnitureSeating : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var zip = ProjectSettings.GlobalizePath("res://../model-packs/lounge/Homeform-Lounge-1.1.0.zip");
+            var zip = ModelPackFixtures.Lounge("1.1.0", temp);
             var preview = ModelPackStore.Inspect(zip);
             var pack = ModelPackStore.Install(zip, Path.Combine(temp, "packs"), preview.Sha256);
             var entry = pack.Manifest.Models.Single();

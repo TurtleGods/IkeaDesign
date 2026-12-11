@@ -17,7 +17,7 @@ public partial class DiningFurniture : Node
             var root = ProjectSettings.GlobalizePath("res://../model-packs/lounge");
             InstalledModelPack Install(string version)
             {
-                string zip = Path.Combine(root, $"Homeform-Lounge-{version}.zip");
+                string zip = ModelPackFixtures.Lounge(version, temp);
                 var preview = ModelPackStore.Inspect(zip);
                 return ModelPackStore.Install(zip, Path.Combine(temp, "installed"), preview.Sha256);
             }

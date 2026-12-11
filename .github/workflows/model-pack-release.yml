@@ -17,11 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
-      - name: Verify package and release version
+      - name: Build package from source and verify release version
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          python tools/build_model_pack.py --check
+          python tools/build_model_pack.py
+          git diff --exit-code -- model-packs/starter/models model-packs/starter/catalog.json
           python -c 'import json, os; m=json.load(open("model-packs/starter/catalog.json", encoding="utf-8")); assert os.environ["RELEASE_TAG"] == "models-starter-v" + m["version"], "Tag must match package version"'
       - name: Publish ZIP and SHA-256 checksum
         env:

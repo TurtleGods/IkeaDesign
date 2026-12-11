@@ -52,21 +52,27 @@ properties; press X nearby in walk mode to sit or stand. The lamp includes an
 offset downward light; enable room lighting to use it. Properties follow model
 resizing and are retained in saved rooms, GLB exports and the personal library.
 
-To publish the lounge pack on GitHub, first run `node tools/build_lounge_pack.mjs --check`
-and commit the models, catalog, source definitions and ZIP. After pushing
-that commit, create and push a tag matching the catalog version:
+To publish a new lounge pack version, update the version in the builder, catalog
+and release notes. Run `node tools/build_lounge_pack.mjs` locally and commit the
+source definitions, models, catalog and documentation. Generated ZIPs and checksum
+files are ignored by Git. After pushing that commit, push a matching new version
+tag (for example, after changing the version to 1.4.1):
 
 ```powershell
-git tag models-lounge-v1.4.0
-git push origin models-lounge-v1.4.0
+git tag models-lounge-v1.4.1
+git push origin models-lounge-v1.4.1
 ```
 
-The `Publish lounge furniture pack` workflow verifies the committed package and
-creates a GitHub Release containing `Homeform-Lounge-1.4.0.zip` and its SHA-256
-checksum. Users download the Release ZIP, rather than GitHub's source-code ZIP.
-For later updates, increase the catalog/build version and use the corresponding
-tag. Existing installed versions are immutable. Furniture-pack releases do not
-replace the application's latest release.
+The `Publish lounge furniture pack` workflow builds the ZIP from source on a clean
+runner, verifies model/catalog consistency and tag version, and publishes the ZIP
+and its SHA-256 checksum as GitHub Release assets. The starter pack uses the same
+approach through `models-starter-v*` tags. Users download the Release ZIP, rather
+than GitHub's source-code ZIP. Use a new version/tag for each release; existing
+installed versions and published releases remain intact. Furniture-pack releases
+do not replace the application's latest release.
+
+Model-pack tests construct temporary archives from the tracked models and catalog
+instead of requiring historical Release ZIPs in the repository.
 
 ## Run from source
 

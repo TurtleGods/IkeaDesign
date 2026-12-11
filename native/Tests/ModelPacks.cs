@@ -17,7 +17,7 @@ public partial class ModelPacks : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var zip = ProjectSettings.GlobalizePath("res://../model-packs/starter/Homeform-Starter-Model-Pack.zip");
+            var zip = ModelPackFixtures.Starter(temp);
             var preview = ModelPackStore.Inspect(zip);
             var storage = Path.Combine(temp,"installed");
             var installed = ModelPackStore.Install(zip,storage,preview.Sha256);

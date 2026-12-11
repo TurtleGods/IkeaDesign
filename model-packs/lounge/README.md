@@ -58,6 +58,9 @@ node tools/build_lounge_pack.mjs
 node tools/build_lounge_pack.mjs --check
 ```
 
-`source/` 包含四件家具的尺寸、材質與屬性設定；建模與封裝工具在專案 `tools/`。
-舊版本 ZIP 保留供既有安裝版本使用；目前的 catalog 對應 1.4.0。
+`source/` 包含十四件家具的尺寸、材質與屬性設定；建模與封裝工具在專案 `tools/`。
+Git 追蹤來源、模型、catalog 與說明；產生的 ZIP／校驗碼不加入 Git。
+目前的 catalog 對應 1.4.0。新版本推送 `models-lounge-v<版本>` 標籤後，
+GitHub Actions 會從來源重建套件並上傳 Release。下載請使用 Release 附件。
+舊版下載與已安裝版本保留，不會被新版覆寫。
 ZIP 只含模型、來源 JSON 與說明資料，不執行程式，也不包含參考照片或品牌標誌。

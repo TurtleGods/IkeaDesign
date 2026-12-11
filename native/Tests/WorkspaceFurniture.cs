@@ -17,7 +17,7 @@ public partial class WorkspaceFurniture : Node
             var source = ProjectSettings.GlobalizePath("res://../model-packs/lounge");
             InstalledModelPack Install(string version)
             {
-                var zip = Path.Combine(source, $"Homeform-Lounge-{version}.zip");
+                var zip = ModelPackFixtures.Lounge(version, temp);
                 var preview = ModelPackStore.Inspect(zip);
                 return ModelPackStore.Install(zip, Path.Combine(temp, "installed"), preview.Sha256);
             }

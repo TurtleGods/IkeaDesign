@@ -14,7 +14,7 @@ public partial class LoungeCollection : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var zip = ProjectSettings.GlobalizePath("res://../model-packs/lounge/Homeform-Lounge-1.2.0.zip");
+            var zip = ModelPackFixtures.Lounge("1.2.0", temp);
             var preview = ModelPackStore.Inspect(zip);
             var pack = ModelPackStore.Install(zip, Path.Combine(temp, "installed"), preview.Sha256);
             if (pack.Manifest.Models.Count != 4) throw new Exception("Expected four furniture models.");

@@ -35,8 +35,9 @@ python tools/build_model_pack.py
 
 After checking and committing a new version, push a tag matching its catalog
 version, such as `models-starter-v1.0.0`. The `Publish starter model pack` workflow
-verifies the committed ZIP and publishes it with a `.sha256` checksum as GitHub
-Release assets. Package releases do not replace the application's latest release.
+builds the ZIP from source, verifies the model/catalog against Git, and publishes
+the ZIP with a `.sha256` checksum as GitHub Release assets. Generated ZIPs and
+checksums are not tracked in Git. Package releases do not replace the application's latest release.
 
 This pack contains independently authored geometry and materials. It contains
 no IKEA image, logo, or original 3D asset, and is not affiliated with IKEA.

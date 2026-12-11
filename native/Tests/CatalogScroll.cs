@@ -13,7 +13,7 @@ public partial class CatalogScroll : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var zip = ProjectSettings.GlobalizePath("res://../model-packs/lounge/Homeform-Lounge-1.3.0.zip");
+            var zip = ModelPackFixtures.Lounge("1.3.0", temp);
             var preview = ModelPackStore.Inspect(zip);
             ModelPackStore.Install(zip, temp, preview.Sha256);
             var editor = GD.Load<PackedScene>("res://Main.tscn").Instantiate<Main>();

@@ -17,11 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify models, archive and release version
+      - name: Build package from source and verify release version
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          node tools/build_lounge_pack.mjs --check
+          node tools/build_lounge_pack.mjs
+          git diff --exit-code -- model-packs/lounge/models model-packs/lounge/catalog.json model-packs/lounge/build-info.json
           node --input-type=module -e 'import fs from "node:fs"; const m=JSON.parse(fs.readFileSync("model-packs/lounge/catalog.json","utf8")); if(process.env.RELEASE_TAG!=="models-lounge-v"+m.version) throw new Error("Tag must match package version");'
       - name: Publish ZIP and SHA-256 checksum
         env:

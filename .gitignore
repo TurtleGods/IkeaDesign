@@ -12,3 +12,7 @@ native/obj/
 tests/**/bin/
 tests/**/obj/
 release/
+/model-packs/**/*.zip
+/model-packs/**/*.zip.sha256
+/Keanu.homeform.json
+/Keanu.homeform_assets/
