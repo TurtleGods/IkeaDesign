@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           python3 tools/run_godot_tests.py --godot "$GODOT" --path native \
-            Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks \
+            Smoke Interaction Navigation History B9FloorPlanPreview B03F07FloorPlanPreview ModelPacks \
             ItemPlacement WallClearanceTest AirConditionerModels LightingControls \
             LightOcclusion FloorLampEmitter
       - name: Upload test diagnostics

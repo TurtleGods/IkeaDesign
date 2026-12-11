@@ -119,7 +119,8 @@ public partial class Main
 		var menu = create.GetPopup();
 		menu.AddItem("空白房間", 0);
 		menu.AddItem("B9 範例平面圖", 1);
-		menu.IdPressed += id => { BreakUndoMerge(); if (id == 0) NewBlankProject(); else NewProject(); };
+		menu.AddItem("B03F07 平面圖", 2);
+		menu.IdPressed += id => { BreakUndoMerge(); if (id == 0) NewBlankProject(); else if (id == 2) StartProject(B03F07FloorPlan.Create()); else NewProject(); };
 		row.AddChild(create);
 		var open = Action("開啟", () => OpenDialog("project-open"), "GhostButton", "folder");
 		open.TooltipText = "開啟 .homeform.json 專案";

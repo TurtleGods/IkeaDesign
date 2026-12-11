@@ -58,6 +58,8 @@ jobs:
         run: |
           & $env:GODOT --headless --path native 'res://Tests/Smoke.tscn' --quit-after 3600
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/B03F07FloorPlanPreview.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT --headless --path native 'res://Tests/ModelPacks.tscn' --quit-after 3600
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT --headless --path native 'res://Tests/ItemPlacement.tscn' --quit-after 3600
