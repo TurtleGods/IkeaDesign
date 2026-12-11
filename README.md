@@ -43,6 +43,18 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 
 ## Manually built furniture pack
 
+The [Kenney furniture pack](model-packs/kenney/README.md) converts the downloaded
+Kenney Furniture Kit 2.0 into 140 Homeform models, including 23 seats. Install
+`model-packs/kenney/Homeform-Kenney-1.0.0.zip` through the model-pack importer.
+Furniture now appears in collapsible chair, sofa, bed, table, shelf, storage, rug
+and accessory groups; lighting and kitchen cabinets retain their existing sections.
+The category expansion state survives panel refreshes during the current session.
+Models retain Kenney's CC0 license and embedded materials. Dimensions use a common
+human scale; estimated seating and lighting settings can be edited in the inspector.
+Run `node tools/build_kenney_pack.mjs` to rebuild from `kenney_furniture-kit`, or
+append `--check` to verify the generated pack. Run `res://Tests/KenneyFurniture.tscn`
+in Godot to check installation, all GLB imports, category assignment and seating.
+
 The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Download the ZIP from its [GitHub Release](https://github.com/TurtleGods/IkeaDesign/releases/tag/models-starter-v1.0.0), choose **匯入 → 安裝物件套件 ZIP…**, and confirm installation. Models appear within **物件 → 家具／燈光** and other relevant categories; each model appears once using its latest installed version. No manual extraction is needed. Packs are stored in the user data folder, work across Windows and macOS, and retain separate version folders. Existing single-GLB imports and the personal model library still work. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
 
 The [lounge furniture pack](model-packs/lounge/README.md) includes a 230 cm charcoal
@@ -117,6 +129,15 @@ The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The loca
 ## Controls
 
 The interface is in Traditional Chinese.
+
+- Use **鎖定結構** at the top left of the scene while arranging furniture. It
+  locks floor areas, ceiling panels, walls, columns, doors and windows, including
+  the generated room shell. Editing clicks pass through locked structures to
+  furniture; movement, resizing and deletion are blocked while collision and
+  lighting remain unchanged. Select a structure from the object list to inspect
+  its lock or use **鎖定此結構** for an individual lock. Global unlock preserves
+  individual locks. Both lock settings are saved with the project; the global
+  toggle and individual changes support undo. Older projects default to unlocked.
 
 - Choose an object from the catalog or model library, move its translucent preview into the room, then left-click to place it. Right-click or press Esc to cancel. Existing objects can still be selected and dragged across the floor.
 - Right drag in the 3D viewport to orbit.

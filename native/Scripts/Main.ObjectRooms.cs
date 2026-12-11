@@ -13,7 +13,7 @@ public partial class Main
     private string _objectRowsFingerprint = "";
 
     private string ObjectRowsFingerprint() => string.Join('\n', ObjectRooms.Groups(_project).SelectMany(group =>
-        group.Items.Select(item => $"{group.Room.Id}\t{group.Room.Name}\t{item.Id}\t{item.Name}\t{item.Kind}\t{item.Properties?.Type}")));
+        group.Items.Select(item => $"{group.Room.Id}\t{group.Room.Name}\t{item.Id}\t{item.Name}\t{item.Kind}\t{item.Properties?.Type}\t{IsItemLocked(item)}")));
 
     private void RefreshObjectGroups()
     {

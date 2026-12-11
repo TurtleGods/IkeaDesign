@@ -92,6 +92,7 @@ public partial class Main : Control
 
 	private void RebuildRoom()
 	{
+		RefreshStructureLock();
 		InvalidateWalkNavigation();
 		Clear(_roomRoot);
 		var r = _project.Room;
@@ -545,7 +546,7 @@ public partial class Main : Control
 		RebuildRoom();
 		ShowRoomControls();
 	}
-	private void UpdateItem(ItemData item,Action<ItemData> update) { update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
+	private void UpdateItem(ItemData item,Action<ItemData> update) { if(IsItemLocked(item))return;update(item);if(_walkMode && item.Kind=="floorzone")RebuildRoom();RebuildItems();MarkDirty(); }
 	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();RefreshObjectGroups();_status.Text=_historyState==_savedHistoryState?"已儲存":"尚未儲存"; }
 	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
 	private void NewProject() => StartProject(B9FloorPlan.Create());
@@ -653,10 +654,7 @@ public partial class Main : Control
 					else if(_dragging) ShowInspector();
 					_dragging=false;_draggingRoomSurface=null;BreakUndoMerge();return;
 				}
-				var origin=_camera.ProjectRayOrigin(button.Position);
-				var direction=_camera.ProjectRayNormal(button.Position);
-				var query=PhysicsRayQueryParameters3D.Create(origin,origin+direction*100);
-				var hit=_viewport.FindWorld3D().DirectSpaceState.IntersectRay(query);
+				var hit=PickEditable(button.Position);
 				if(hit.TryGetValue("collider",out var colliderValue) && colliderValue.AsGodotObject() is StaticBody3D collider && collider.HasMeta("item_id"))
 				{
 					var id=collider.GetMeta("item_id").AsString();SelectItem(id);
@@ -683,7 +681,7 @@ public partial class Main : Control
 			if(_dragging && _selectedId!=null && FloorPoint(motion.Position,out var point))
 			{
 				var item=_project.Items.FirstOrDefault(x=>x.Id==_selectedId);
-					if(item!=null)
+					if(item!=null && !IsItemLocked(item))
 					{
 						var bounds=WalkNavigation.FloorBounds(_project);
 						item.X=Mathf.Clamp(point.X+_dragOffset.X,bounds.Position.X+.1f,bounds.End.X-.1f);
@@ -693,7 +691,7 @@ public partial class Main : Control
 						MarkDirty();
 					}
 			}
-			if(_draggingRoomSurface is { } surface && FloorPoint(motion.Position,out var roomPoint))
+			if(!_project.StructuresLocked && _draggingRoomSurface is { } surface && FloorPoint(motion.Position,out var roomPoint))
 			{
 				var delta=surface=="Back" ? roomPoint.Z-_roomDragStart.Z : roomPoint.X-_roomDragStart.X;
 				var size=Mathf.Clamp(_roomDragInitialSize-delta*2,1,30);

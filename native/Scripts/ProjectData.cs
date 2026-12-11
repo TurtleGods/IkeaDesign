@@ -4,6 +4,7 @@ namespace Homeform;
 
 public sealed class HomeProject
 {
+	public bool StructuresLocked { get; set; }
 	public List<string> Notes { get; set; } = new();
 	public int Version { get; set; } = 1;
 	public bool LightsOnly { get; set; }
@@ -49,6 +50,7 @@ public sealed class RoomOpeningData
 
 public sealed class ItemData
 {
+	public bool Locked { get; set; }
 	public SurfaceStyle Surface { get; set; } = new();
 	public float SlideAmount { get; set; }
 	public bool IsOutdoor { get; set; }

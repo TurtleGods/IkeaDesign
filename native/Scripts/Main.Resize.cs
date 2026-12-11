@@ -17,12 +17,13 @@ public partial class Main
         var item=_project.Items.FirstOrDefault(i=>i.Id==_selectedId);
         if(item!=null)
         {
+            if(IsItemLocked(item)) return null;
             if(item.Kind is not ("floorzone" or "wall" or "windowwall" or "doorway" or "slidingdoor")) return null;
             bool wall=item.Kind!="floorzone";
             var center=new Vector3(item.X,item.Y+(wall ? item.Height/2 : .02f),item.Z);
             return new ResizeTarget(item.Id,null,center,new Vector3(item.Width,item.Height,item.Depth),item.Rotation,wall);
         }
-        if(_selectedRoomSurface==null || !_project.Room.UseDefaultShell) return null;
+        if(_project.StructuresLocked || _selectedRoomSurface==null || !_project.Room.UseDefaultShell) return null;
         var room=_project.Room;
         if(_selectedRoomSurface=="Floor" || _topView)
             return new ResizeTarget(null,"Floor",new Vector3(room.CenterX,.02f,room.CenterZ),new Vector3(room.Width,.08f,room.Depth),0,false);
@@ -120,6 +121,7 @@ public partial class Main
     {
         var target=drag.Target;
         var item=_project.Items.FirstOrDefault(i=>i.Id==target.ItemId);
+        if(item!=null ? IsItemLocked(item) : _project.StructuresLocked) return;
         float minimum=drag.Axis==2 && target.Wall ? .04f : .10f;
         float maximum=drag.Axis==1 ? 8 : 20;
         if(item?.Kind is "windowwall" or "doorway" or "slidingdoor")

@@ -10,6 +10,7 @@ public partial class Main
 
 	private void RemoveItem(ItemData item)
 	{
+		if (IsItemLocked(item)) { _status.Text = "物件已鎖定，請先解除鎖定。"; return; }
 		BreakUndoMerge();
 		_project.Items.Remove(item);
 		_selectedId = null;

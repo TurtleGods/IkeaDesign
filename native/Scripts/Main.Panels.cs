@@ -12,6 +12,12 @@ public partial class Main
 	private VBoxContainer? _objectRows;
 	private readonly Dictionary<string, Button> _objectRowButtons = new();
 	private Label? _inspectorTitle;
+	private readonly HashSet<string> _expandedFurnitureCategories = new() { "椅子" };
+	private static string FurnitureCategory(string type) => type switch
+	{
+		"chair" => "椅子", "sofa" => "沙發", "bed" => "床", "table" => "桌子",
+		"shelf" => "架子", "storage" or "tvstand" => "收納櫃", "rug" => "地毯", _ => "其他配件"
+	};
 
 	private static (string Label, string Icon) KindInfo(string kind) => kind switch
 	{
@@ -71,6 +77,11 @@ public partial class Main
 	private void ShowRoomControls()
 	{
 		SetLeftSection("room");
+		if (_project.StructuresLocked)
+		{
+			Section(_left, "結構已鎖定", "配置家具時，結構不會被選取、移動、調整尺寸或刪除。要編輯結構，請取消場景左上角的「鎖定結構」。");
+			ShowInspector(); return;
+		}
 		var r = _project.Room;
 		if (!r.UseDefaultShell)
 		{
@@ -150,6 +161,41 @@ public partial class Main
 		foreach (var group in groups)
 		{
 			_left.AddChild(Caption(group.Title));
+			if (group.Title == "家具")
+			{
+				foreach (string category in new[] { "椅子", "沙發", "床", "桌子", "架子", "收納櫃", "地毯", "其他配件" })
+				{
+					var pieces = group.Pieces.Where(p => FurnitureCategory(p.Kind) == category).ToArray();
+					var models = installedModels.Where(e => CatalogCategory(e.Model) == "家具"
+						&& FurnitureCategory(e.Model.Properties?.Type ?? "object") == category).ToArray();
+					if (pieces.Length + models.Length == 0) continue;
+					var body = new GridContainer { Columns = 3, Visible = _expandedFurnitureCategories.Contains(category) };
+					body.SetMeta("catalog_category", "家具"); body.SetMeta("catalog_subcategory", category);
+					body.AddThemeConstantOverride("h_separation", 6); body.AddThemeConstantOverride("v_separation", 6);
+					var heading = Wide(Action("", () => { }, "RowButton"));
+					heading.Alignment = HorizontalAlignment.Left;
+					void UpdateHeading() => heading.Text = $"{(body.Visible ? "▾" : "▸")}  {category} · {pieces.Length + models.Length}";
+					heading.Pressed += () =>
+					{
+						body.Visible = !body.Visible;
+						if (body.Visible) _expandedFurnitureCategories.Add(category); else _expandedFurnitureCategories.Remove(category);
+						UpdateHeading();
+					};
+					UpdateHeading(); _left.AddChild(heading); _left.AddChild(body);
+					foreach (var piece in pieces)
+					{
+						var current = piece;
+						var tile = Wide(Action(current.Tile, () => BeginItemPlacement(CreateBuiltinItem(current.Kind, current.Name)), "TileButton"));
+						tile.Icon = Icon(KindInfo(current.Kind).Icon, 22); tile.IconAlignment = HorizontalAlignment.Center;
+						tile.VerticalIconAlignment = VerticalAlignment.Top; tile.CustomMinimumSize = new Vector2(0, 62);
+						tile.TooltipText = "加入" + current.Name; body.AddChild(tile);
+					}
+					foreach (var model in models) AddCatalogModelTile(body, model);
+					for (int filler = body.GetChildCount(); filler < body.Columns; filler++)
+						body.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+				}
+				continue;
+			}
 			var grid = new GridContainer { Columns = 3 };
 			grid.SetMeta("catalog_category", group.Title);
 			grid.AddThemeConstantOverride("h_separation", 6); grid.AddThemeConstantOverride("v_separation", 6);
@@ -228,7 +274,7 @@ public partial class Main
 			foreach (var item in matches)
 			{
 				var current = item;
-				var row = Wide(Action(current.Name, () => SelectItem(current.Id), "RowButton"));
+				var row = Wide(Action((IsItemLocked(current) ? "[鎖定] " : "") + current.Name, () => SelectItem(current.Id), "RowButton"));
 				row.Icon = Icon(KindInfo(current.Kind).Icon, 16);
 				row.ToggleMode = true; row.Alignment = HorizontalAlignment.Left;
 				row.CustomMinimumSize = new Vector2(0, 30); row.TooltipText = current.Name;
@@ -277,6 +323,7 @@ public partial class Main
 		{
 			if(_selectedRoomSurface!=null && _project.Room.UseDefaultShell)
 			{
+				if (_project.StructuresLocked) { _right.AddChild(Note("結構已鎖定，請先取消場景左上角的「鎖定結構」。")); return; }
 				ShowRoomSurfaceInspector(_selectedRoomSurface);
 				return;
 			}
@@ -321,6 +368,18 @@ public partial class Main
 		_inspectorTitle.MouseFilter = MouseFilterEnum.Pass;
 		titles.AddChild(_inspectorTitle);
 		titles.AddChild(Text(info.Label, 12, false, Muted));
+		if (IsStructure(item))
+		{
+			var locked = new CheckBox { Text = "鎖定此結構", ButtonPressed = item.Locked, Disabled = _project.StructuresLocked };
+			locked.Toggled += value => { BreakUndoMerge(); _dragging = false; _resizeDrag = null; item.Locked = value; RebuildItems(); ShowInspector(); MarkDirty(); };
+			_right.AddChild(locked);
+		}
+		if (IsItemLocked(item))
+		{
+			_right.AddChild(Note(_project.StructuresLocked && IsStructure(item) ? "全域結構鎖定中。請先取消場景左上角的「鎖定結構」。" : "此物件已鎖定。解除鎖定後即可編輯。"));
+			_right.AddChild(Note($"尺寸：{item.Width:0.###} × {item.Depth:0.###} × {item.Height:0.###} m"));
+			return;
+		}
 		if(item.Kind is "floorzone" or "wall" or "windowwall" or "doorway" or "slidingdoor")
 			_right.AddChild(Note("拖曳畫面中的箭頭可拉長或縮短，拖曳物件本體可移動位置。"));
 

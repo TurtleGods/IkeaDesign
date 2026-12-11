@@ -58,6 +58,14 @@ public partial class Main
 		resetView.OffsetLeft = -136; resetView.OffsetRight = -12;
 		resetView.OffsetTop = 12; resetView.OffsetBottom = 46;
 		inputSurface.AddChild(resetView);
+		_structureLockButton = Action("鎖定結構", () => { }, "Button");
+		_structureLockButton.ToggleMode = true;
+		_structureLockButton.TooltipText = "全域鎖定地板、天花板、牆、柱、門窗；避免選取、移動、縮放與刪除。";
+		_structureLockButton.Position = new Vector2(12, 12);
+		_structureLockButton.CustomMinimumSize = new Vector2(120, 34);
+		_structureLockButton.Toggled += SetStructuresLocked;
+		inputSurface.AddChild(_structureLockButton);
+		RefreshStructureLock();
 		_right = SidePanel(body, Side.Left, null);
 		root.AddChild(BuildStatusBar());
 		UpdateNavigationHint();
