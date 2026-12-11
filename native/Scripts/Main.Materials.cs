@@ -8,7 +8,7 @@ using System.Linq;
 public partial class Main
 {
     private const string StarterMaterials="res://Materials/Starter";
-    private string MaterialPackDirectory => ProjectSettings.GlobalizePath("user://material-packs");
+    private string MaterialPackDirectory => Path.Combine(PackStorageDirectory, "material-packs");
     private CatalogMaterial[]? _surfaceCatalog;
     private readonly Dictionary<string,Texture2D> _surfaceTextures=new();
     private readonly Dictionary<string,ShaderMaterial> _surfaceMaterials=new();

@@ -4,6 +4,7 @@ __pycache__/
 dist/
 *.log
 .tools/
+.local-data/
 .godot/
 native/.godot/
 native/.mono/

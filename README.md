@@ -55,7 +55,22 @@ Run `node tools/build_kenney_pack.mjs` to rebuild from `kenney_furniture-kit`, o
 append `--check` to verify the generated pack. Run `res://Tests/KenneyFurniture.tscn`
 in Godot to check installation, all GLB imports, category assignment and seating.
 
-The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Download the ZIP from its [GitHub Release](https://github.com/TurtleGods/IkeaDesign/releases/tag/models-starter-v1.0.0), choose **匯入 → 安裝物件套件 ZIP…**, and confirm installation. Models appear within **物件 → 家具／燈光** and other relevant categories; each model appears once using its latest installed version. No manual extraction is needed. Packs are stored in the user data folder, work across Windows and macOS, and retain separate version folders. Existing single-GLB imports and the personal model library still work. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
+The [starter model pack](model-packs/starter/README.md) includes a visual approximation of the MICKE white desk, sized from the published 105 × 50 × 75 cm measurements. Download the ZIP from its [GitHub Release](https://github.com/TurtleGods/IkeaDesign/releases/tag/models-starter-v1.0.0), choose **匯入 → 安裝物件套件 ZIP…**, and confirm installation. Models appear within **物件 → 家具／燈光** and other relevant categories; each model appears once using its latest installed version. No manual extraction is needed. Packs are stored beside the application, work across Windows and macOS, and retain separate version folders. Existing single-GLB imports and the personal model library still work. The included source definition can be edited and rebuilt with `python tools/build_model_pack.py`. This is independently authored geometry, not an IKEA-provided 3D model.
+
+### Portable pack storage
+
+Furniture and material packs use `model-packs/` and `material-packs/` beside the
+Windows executable, or beside the macOS `.app` (outside the replaceable bundle).
+Both manual imports and in-app updates use these directories. The application
+directory must be writable; installation errors are reported without falling back
+to AppData. In editor runs, packs use `.local-data/` in the repository root to
+avoid mixing installed packs with the tracked source packs.
+
+To retain packs installed by older versions, close the app and copy the contents
+of `user://model-packs/` and `user://material-packs/` into the matching portable
+directories, preserving pack-ID and version subfolders. Alternatively reinstall
+them through **檢查更新**. Old AppData files are not moved or deleted automatically.
+The personal model library and update cache retain their existing locations.
 
 The [lounge furniture pack](model-packs/lounge/README.md) includes a 230 cm charcoal
 sofa, a reclining orange corduroy chair, a 240 × 170 cm striped rug (6 mm thick),

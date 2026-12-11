@@ -84,6 +84,7 @@ public partial class Main
         Pad(margin, 20, 16, 20, 16); _updatesWindow.AddChild(margin);
         var column = new VBoxContainer(); column.AddThemeConstantOverride("separation", 12); margin.AddChild(column);
         column.AddChild(new Label { Text = $"目前主程式版本：{ReleaseUpdates.CurrentVersion}" });
+        column.AddChild(new Label { Text = $"套件安裝位置：{PackStorageDirectory}", AutowrapMode = TextServer.AutowrapMode.WordSmart });
         _updatesMessage = new Label { Text = "檢查 GitHub Releases…", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         column.AddChild(_updatesMessage);
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };

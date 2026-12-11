@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
-    private string _modelPackRoot = ProjectSettings.GlobalizePath("user://model-packs");
+    private string _modelPackRoot = Path.Combine(PackStorageDirectory, "model-packs");
     private bool _packBusy;
     private ConfirmationDialog? _packDialog;
     private string? _pendingPackPath;
@@ -33,7 +33,7 @@ public partial class Main
             }
             _pendingPack = preview;
             _pendingPackPath = path;
-            _packDialog.DialogText = $"{preview.Manifest.Name}\n版本：{preview.Manifest.Version}\n物件數量：{preview.Manifest.Models.Count}\n\n安裝後可在「物件」分頁的家具、燈光等類別選用；相同物件會自動採用最新版。";
+            _packDialog.DialogText = $"{preview.Manifest.Name}\n版本：{preview.Manifest.Version}\n物件數量：{preview.Manifest.Models.Count}\n安裝位置：{_modelPackRoot}\n\n安裝後可在「物件」分頁的家具、燈光等類別選用；相同物件會自動採用最新版。";
             _packDialog.PopupCentered(new Vector2I(440,220));
             _status.Text = "請確認要安裝的物件套件。";
         }
