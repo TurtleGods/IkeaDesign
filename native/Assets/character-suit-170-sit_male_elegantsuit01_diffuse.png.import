@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kpsbgs216pdr"
-path="res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.ctex"
+path.s3tc="res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.s3tc.ctex"
+path.etc2="res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0083ed05ce264172ebd795f5ae361671"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://Assets/character-suit-170-sit_male_elegantsuit01_diffuse.png"
-dest_files=["res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.ctex"]
+dest_files=["res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.s3tc.ctex", "res://.godot/imported/character-suit-170-sit_male_elegantsuit01_diffuse.png-b3471623b433f10144b4c1b22c1785aa.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
