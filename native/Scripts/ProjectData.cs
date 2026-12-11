@@ -21,6 +21,8 @@ public sealed class HomeProject
 
 public sealed class RoomData
 {
+	public SurfaceStyle FloorSurface { get; set; } = new();
+	public SurfaceStyle WallSurface { get; set; } = new();
 	public float CenterX { get; set; }
 	public float CenterZ { get; set; }
 	public bool UseDefaultShell { get; set; } = true;
@@ -47,6 +49,7 @@ public sealed class RoomOpeningData
 
 public sealed class ItemData
 {
+	public SurfaceStyle Surface { get; set; } = new();
 	public float SlideAmount { get; set; }
 	public bool IsOutdoor { get; set; }
 	public string PlanLabel { get; set; } = "";
@@ -88,4 +91,13 @@ public sealed class ItemData
 	public float OpeningWidth { get; set; } = .9f;
 	public float OpeningHeight { get; set; } = 2.1f;
 	public float SillHeight { get; set; } = .85f;
+}
+
+public sealed class SurfaceStyle
+{
+	// Versioned catalog key. Empty keeps the original solid color.
+	public string Material { get; set; } = "";
+	public float Width { get; set; } = 1;
+	public float Height { get; set; } = 1;
+	public float RotationDegrees { get; set; }
 }

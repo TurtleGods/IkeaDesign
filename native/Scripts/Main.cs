@@ -117,9 +117,9 @@ public partial class Main : Control
 			var material = (StandardMaterial3D)ceiling.MaterialOverride;
 			material.CullMode = BaseMaterial3D.CullModeEnum.Front;
 		}
-		if(_topView) for (float x = -r.Width/2; x <= r.Width/2 + .01f; x += .5f)
+		if(_topView && string.IsNullOrEmpty(r.FloorSurface?.Material)) for (float x = -r.Width/2; x <= r.Width/2 + .01f; x += .5f)
 			Box(_roomRoot, new Vector3(.006f, .002f, r.Depth), new Vector3(x, .005f, 0), "#b5b3aa");
-		if(_topView) for (float z = -r.Depth/2; z <= r.Depth/2 + .01f; z += .5f)
+		if(_topView && string.IsNullOrEmpty(r.FloorSurface?.Material)) for (float z = -r.Depth/2; z <= r.Depth/2 + .01f; z += .5f)
 			Box(_roomRoot, new Vector3(r.Width, .002f, .006f), new Vector3(0, .005f, z), "#b5b3aa");
 	}
 
@@ -145,6 +145,8 @@ public partial class Main : Control
 	private MeshInstance3D RoomSurfaceBox(Vector3 size,Vector3 position,string color,string surface)
 	{
 		var mesh=Box(_roomRoot,size,position,color);
+		if(surface=="Floor") ApplySurface(mesh,_project.Room.FloorSurface);
+		else if(color==_project.Room.WallColor) ApplySurface(mesh,_project.Room.WallSurface);
 		var body=new StaticBody3D();
 		body.SetMeta("room_surface",surface);
 		body.Position=position;
@@ -340,6 +342,7 @@ public partial class Main : Control
 			case "model": BuildModel(root,item); AddFixtureLight(root,item); break;
 			default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
 		}
+		ApplyItemSurface(root,item);
 		if(preview) return root;
 		var hit = new StaticBody3D(); hit.SetMeta("item_id", item.Id); root.AddChild(hit);
 		float centerY = item.Kind == "floorzone" ? -h/2+.015f : item.Kind == "ceilingpanel" ? 0 : h/2;
@@ -715,8 +718,8 @@ public partial class Main : Control
 	{
 		_pendingImport=purpose;
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
-		_fileDialog.Title=purpose switch {"model-pack"=>"安裝物件套件 ZIP","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","project-open"=>"開啟專案",_=>"儲存專案"};
+		_fileDialog.Filters=purpose switch {"material-pack"=>new[]{"*.zip ; Homeform 材質套件"},"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
+		_fileDialog.Title=purpose switch {"material-pack"=>"安裝材質套件 ZIP","model-pack"=>"安裝物件套件 ZIP","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","project-open"=>"開啟專案",_=>"儲存專案"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -728,6 +731,7 @@ public partial class Main : Control
 			{
 				case "model": BeginItemPlacement(PrepareAsset(path,"model"));break;
 				case "model-pack": _ = PreviewModelPack(path);break;
+				case "material-pack": InstallMaterialPack(path);break;
 				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
 				case "project-open": LoadProject(path);break;
 				case "project-save": SaveProject(path);break;

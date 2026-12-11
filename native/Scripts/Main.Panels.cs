@@ -103,6 +103,8 @@ public partial class Main
 		ColorField(_left, "地板", r.FloorColor, c => { r.FloorColor = c; RebuildRoom(); MarkDirty(); });
 		ColorField(_left, "牆面", r.WallColor, c => { r.WallColor = c; RebuildRoom(); MarkDirty(); });
 		ColorField(_left, "天花板", r.CeilingColor, c => { r.CeilingColor = c; RebuildRoom(); MarkDirty(); });
+		ShowSurfaceControls(_left,r.FloorSurface ??= new(),()=> { RebuildRoom(); MarkDirty(); },"地板材質");
+		ShowSurfaceControls(_left,r.WallSurface ??= new(),()=> { RebuildRoom(); MarkDirty(); },"牆面材質");
 		var ceiling = new CheckBox { Text = "顯示天花板", ButtonPressed = r.ShowCeiling, TooltipText = "預設隱藏天花板，方便看到房間內部。" };
 		ceiling.Toggled += value => { r.ShowCeiling = value; RebuildRoom(); MarkDirty(); };
 		_left.AddChild(ceiling);
@@ -252,6 +254,10 @@ public partial class Main
 		Heading(pack,"folder","物件套件");
 		pack.AddChild(Note("安裝 Homeform 模型包 ZIP，一次加入整包家具與正確尺寸，之後可在「物件」分頁選用。"));
 		pack.AddChild(Wide(Action("安裝物件套件 ZIP…",() => OpenDialog("model-pack"),"PrimaryButton")));
+		var surfaces=Card(_left,true);
+		Heading(surfaces,"floor","材質套件");
+		surfaces.AddChild(Note("已內建白色牆面與無縫瓷面。選取牆或地板，在右側調整材質、紋理方向與尺寸。"));
+		surfaces.AddChild(Wide(Action("安裝材質套件 ZIP…",()=>OpenDialog("material-pack"))));
 
 		var model = Card(_left, true);
 		Heading(model, "cube", "3D 模型");
@@ -356,6 +362,7 @@ public partial class Main
 		Number(rotation, "旋轉", item.Rotation * 180 / Mathf.Pi, -360, 360, 5, v => UpdateItem(item, i => i.Rotation = (float)v * Mathf.Pi / 180), "°");
 		rotation.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 });
 		ShowWallClearanceControls(item);
+		if(HasSurface(item)) ShowSurfaceControls(_right,item.Surface ??= new(),()=>UpdateItem(item,_=>{}));
 
 		if (item.Kind is "doorway" or "windowwall" or "slidingdoor")
 		{
@@ -444,6 +451,7 @@ public partial class Main
 			height.AddChild(new Control { SizeFlagsHorizontal=SizeFlags.ExpandFill });
 		}
 		Section(_right,"表面");
+		ShowSurfaceControls(_right,floor ? room.FloorSurface ??= new() : room.WallSurface ??= new(),()=> { RebuildRoom(); MarkDirty(); });
 		ColorField(_right,"顏色",floor ? room.FloorColor : room.WallColor,c =>
 		{
 			if(floor) room.FloorColor=c; else room.WallColor=c;

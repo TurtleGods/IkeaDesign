@@ -1,5 +1,15 @@
 # Homeform Studio
 
+White plaster and continuous, grout-free white porcelain are included. Select a
+floor or wall and use **材質** to choose a finish, set its repeat size in metres,
+or rotate the texture independently of the object. Additional material ZIPs can
+be installed from **匯入 → 安裝材質套件 ZIP…**. See the
+[starter material pack](material-packs/starter/README.md) for usage, sources and packaging.
+
+On the configured Windows development machine, run `./build-local.ps1` to export
+both desktop ZIPs, or `./build-local.ps1 -Platform Windows` for Windows only.
+Outputs and SHA256 files are written to `release/`.
+
 Homeform Studio is a native Godot/C# home design editor for Windows and macOS. The Godot project is in [`native`](native/). It renders through the GPU, using Godot's compatibility renderer for broad support, including older Radeon cards and Intel Macs.
 
 ## Features available now

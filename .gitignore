@@ -14,5 +14,7 @@ tests/**/obj/
 release/
 /model-packs/**/*.zip
 /model-packs/**/*.zip.sha256
+/material-packs/**/*.zip
+/material-packs/**/*.zip.sha256
 /Keanu.homeform.json
 /Keanu.homeform_assets/
