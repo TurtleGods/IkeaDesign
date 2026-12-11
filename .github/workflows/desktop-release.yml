@@ -1,0 +1,91 @@
+name: Publish tested desktop packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      windows_run:
+        required: true
+        type: string
+      macos_run:
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      WINDOWS_RUN: ${{ inputs.windows_run }}
+      MACOS_RUN: ${{ inputs.macos_run }}
+    steps:
+      - name: Verify tested commits and draft release
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$WINDOWS_RUN" =~ ^[0-9]+$ && "$MACOS_RUN" =~ ^[0-9]+$ ]]
+          for run in "$WINDOWS_RUN" "$MACOS_RUN"; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > "run-$run.json"
+          done
+          python3 - <<'PY'
+          import json, os
+          for key, workflow in [('WINDOWS_RUN', 'windows-package.yml'), ('MACOS_RUN', 'mac-smoke.yml')]:
+              run = json.load(open('run-'+os.environ[key]+'.json'))
+              assert run['conclusion'] == 'success' and run['status'] == 'completed'
+              assert run['head_sha'] == os.environ['SOURCE_SHA']
+              assert run['path'] == '.github/workflows/'+workflow
+          PY
+          gh release view "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish > draft.json
+          python3 - <<'PY'
+          import json, os
+          draft = json.load(open('draft.json'))
+          assert draft['isDraft'] and draft['targetCommitish'] == os.environ['SOURCE_SHA']
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: Homeform-Windows-x86_64
+          path: packages/windows
+          run-id: ${{ inputs.windows_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Homeform-macOS-universal
+          path: packages/macos
+          run-id: ${{ inputs.macos_run }}
+          github-token: ${{ github.token }}
+      - name: Verify packages and publish downloads
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, plistlib, zipfile
+          archives = list(pathlib.Path('packages').rglob('*.zip'))
+          assert {p.name for p in archives} == {'Homeform-Windows.zip', 'Homeform-macOS.zip'}
+          for path in archives:
+              with zipfile.ZipFile(path) as archive:
+                  assert archive.testzip() is None
+                  if 'Windows' in path.name:
+                      assert 'Homeform-Windows.exe' in archive.namelist()
+                      assert 'Homeform-Windows.pck' in archive.namelist()
+                  else:
+                      plist = next(n for n in archive.namelist() if n.endswith('.app/Contents/Info.plist'))
+                      info = plistlib.loads(archive.read(plist))
+                      assert info['CFBundleShortVersionString'] == os.environ['RELEASE_VERSION']
+              path.with_name(path.name+'.sha256').write_text(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name+'\n')
+          PY
+          gh release upload "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" \
+            packages/windows/*.zip packages/windows/*.sha256 \
+            packages/macos/*.zip packages/macos/*.sha256 --clobber
+          gh release edit "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
