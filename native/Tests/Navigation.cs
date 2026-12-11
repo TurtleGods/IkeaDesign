@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 
 public partial class Navigation : Node
 {
@@ -43,6 +44,44 @@ public partial class Navigation : Node
             if(camera.Position.DistanceTo(before)<.05f || Math.Abs(camera.Position.Y-before.Y)>.001f)
                 throw new Exception("Perspective horizontal pan failed.");
 
+            var reset=editor.FindChildren("*","Button",true,false).OfType<Button>().Single(button=>button.Text=="回到房間");
+            var roomBeforeReset=JsonSerializer.Serialize(data);
+            int historyBeforeReset=Field<System.Collections.IList>(editor,"_undoSteps").Count;
+            void LoseView()
+            {
+                typeof(Main).GetField("_cameraOffset",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,new Vector3(200,0,-200));
+                typeof(Main).GetField("_planSize",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,2f);
+                typeof(Main).GetField("_distance",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(editor,2f);
+                Invoke(editor,"UpdateCamera");
+            }
+            void AssertRoomVisible()
+            {
+                var bounds=WalkNavigation.FloorBounds(data);
+                foreach(float x in new[]{bounds.Position.X,bounds.End.X})
+                foreach(float z in new[]{bounds.Position.Y,bounds.End.Y})
+                foreach(float y in new[]{0,data.Room.Height})
+                {
+                    var point=new Vector3(x,y,z);
+                    if(camera.IsPositionBehind(point) || !new Rect2(Vector2.Zero,host.Size).HasPoint(camera.UnprojectPosition(point)))
+                        throw new Exception("Reset view did not fit the entire room inside the viewport.");
+                }
+                if(JsonSerializer.Serialize(data)!=roomBeforeReset || Field<System.Collections.IList>(editor,"_undoSteps").Count!=historyBeforeReset)
+                    throw new Exception("Reset view changed room data or undo history.");
+            }
+            LoseView();
+            reset.EmitSignal(BaseButton.SignalName.Pressed);
+            if(Field<bool>(editor,"_topView")) throw new Exception("Reset view unexpectedly switched to the floor plan.");
+            AssertRoomVisible();
+            Invoke(editor,"SetView",true);
+            LoseView();
+            Field<LineEdit>(editor,"_projectName").GrabFocus();
+            KeyInput(Key.Home,true); KeyInput(Key.Home,false);
+            if(camera.Size!=2) throw new Exception("Home in a text field reset the scene.");
+            host.GrabFocus();
+            KeyInput(Key.Home,true); KeyInput(Key.Home,false);
+            if(!Field<bool>(editor,"_topView")) throw new Exception("Home unexpectedly changed the view mode.");
+            AssertRoomVisible();
+
             Invoke(editor,"BeginPlacePerson",false);
             var floorPoint=new Vector3(3.2f-3.8f,0,6.8f-3.75f);
             var placement=Screen(floorPoint);
@@ -56,6 +95,11 @@ public partial class Navigation : Node
             Invoke(editor,"EnterWalk",person);
             if(!Field<bool>(editor,"_walkMode") || nodes[person.Id].Visible || Math.Abs(camera.Position.Y-1.581f)>.001f)
                 throw new Exception("Eye-level mode failed.");
+            var beforeWalkReset=JsonSerializer.Serialize(data);
+            reset.EmitSignal(BaseButton.SignalName.Pressed);
+            if(Field<bool>(editor,"_walkMode") || !nodes[person.Id].Visible || JsonSerializer.Serialize(data)!=beforeWalkReset)
+                throw new Exception("Reset from walking did not restore editor visibility without moving the person.");
+            Invoke(editor,"EnterWalk",person);
             var start=new Vector2(person.X,person.Z);
             KeyInput(Key.W,true);
             for(int frame=0;frame<12;frame++) editor._PhysicsProcess(1.0/60);
@@ -143,7 +187,7 @@ public partial class Navigation : Node
                 if(Field<bool>(editor,"_walkMode") || Field<Node3D>(editor,"_roomRoot").GetChildCount()!=0)
                     throw new Exception("Removing the active person did not restore editor mode and ceiling visibility.");
             }
-            GD.Print("Navigation passed: middle pan in both views, zoom retained, 170 cm person placement, eye level, keyboard and click movement, wall collision, doorway routing, exit, save/reopen.");
+            GD.Print("Navigation passed: pan/zoom, room framing reset by button/Home, text-field focus, unchanged room/history, 170 cm person placement, eye level, keyboard/click movement, collision, routing, exit, save/reopen.");
             GetTree().Quit();
         }
         catch(Exception error){GD.PushError(error.ToString());GetTree().Quit(1);}

@@ -6,6 +6,8 @@ public sealed class HomeProject
 {
 	public List<string> Notes { get; set; } = new();
 	public int Version { get; set; } = 1;
+	public bool LightsOnly { get; set; }
+	public bool RoomLightsEnabled { get; set; }
 	public string Name { get; set; } = "我的家";
 	public RoomData Room { get; set; } = new();
 	public List<ItemData> Items { get; set; } = new()
@@ -65,10 +67,19 @@ public sealed class ItemData
 	public string AssetPath { get; set; } = "";
 	public float Brightness { get; set; } = 2.0f;
 	public float LightRange { get; set; } = 5.0f;
-	public bool CastShadows { get; set; }
+	public bool CastShadows { get; set; } = true;
+	public int StripLedsPerMeter { get; set; } = 60;
+	public float StripLumensPerMeter { get; set; } = 800;
+	public float StripDimmer { get; set; } = 1;
+	[System.Text.Json.Serialization.JsonIgnore]
+	public int StripLedCount => System.Math.Max(1,(int)System.Math.Round(Width*StripLedsPerMeter));
+	[System.Text.Json.Serialization.JsonIgnore]
+	public float StripTotalLumens => Width*StripLumensPerMeter*StripDimmer;
 	public int? ColorTemperatureKelvin { get; set; }
 	// Imported models can act as light fixtures. Legacy RGB fields support old project files.
 	public bool EmitsLight { get; set; }
+	public bool LightEnabled { get; set; } = true;
+	public string LightSwitchName { get; set; } = "";
 	public FurnitureProperties? Properties { get; set; }
 	// A seated person names the chair, sofa or bed they sit on and where along its width.
 	public string SeatId { get; set; } = "";

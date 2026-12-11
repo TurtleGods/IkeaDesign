@@ -20,7 +20,7 @@ public partial class Main
 		_status.Text = $"已移除「{item.Name}」，可按 Ctrl+Z 復原";
 	}
 
-	// The light sits at the middle of the fixture so it works for pendants, floor lamps and table lamps alike.
+	// Use the visible bulb when available; otherwise use the asset's configured emitter.
 	private void AddFixtureLight(Node3D root, ItemData item)
 	{
 		if (!item.EmitsLight) return;
@@ -31,8 +31,10 @@ public partial class Main
 		light.Name = "FixtureLight";
 		light.Position = data == null ? new Vector3(0, item.Height * .5f, 0)
 			: new Vector3(data.PositionRatio[0] * item.Width, data.PositionRatio[1] * item.Height, data.PositionRatio[2] * item.Depth);
+		if(ConfigureFixtureEmitter(root,item) is { } emitter) light.Position=emitter;
 		light.LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item));
-		light.LightEnergy = item.Brightness; light.ShadowEnabled = item.CastShadows; light.Visible = _roomLightsEnabled;
+		light.LightEnergy = item.Brightness; light.ShadowEnabled = item.CastShadows; light.Visible = _roomLightsEnabled && item.LightEnabled;
+		ConfigureFixtureShadows(light,item);
 		root.AddChild(light);
 	}
 

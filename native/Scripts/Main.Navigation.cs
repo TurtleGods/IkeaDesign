@@ -44,7 +44,32 @@ public partial class Main
         _navigationHint.Text=_placementItem!=null ? "移動滑鼠預覽位置 · 左鍵放置 · 右鍵／Esc 取消"
             : _placingPerson ? "點一下空的地板放置 170 cm 人物 · Esc 取消"
             : _walkMode ? "WASD／方向鍵行走 · X 坐下／起身 · 點地板移動 · 右鍵拖曳轉動視角 · Esc 結束"
-            : "左鍵拖曳物件 · 中鍵拖曳平移 · 右鍵拖曳環繞 · 滾輪縮放";
+            : "左鍵拖曳物件 · 中鍵平移 · 右鍵環繞 · 滾輪縮放 · Home 回到房間";
+    }
+
+    private void ResetRoomView()
+    {
+        ResetNavigation();
+        BreakUndoMerge();
+        _draggingRoomSurface=null;
+        var bounds=WalkNavigation.FloorBounds(_project);
+        var center=bounds.GetCenter();
+        _cameraOffset=new Vector3(center.X-_project.Room.CenterX,0,center.Y-_project.Room.CenterZ);
+        _yaw=.7f; _pitch=.58f;
+        float aspect=Math.Max(.1f,_viewportHost.Size.X/Math.Max(1f,_viewportHost.Size.Y));
+        _camera.KeepAspect=Camera3D.KeepAspectEnum.Height;
+        _planSize=Math.Max(bounds.Size.Y,bounds.Size.X/aspect)*1.12f+1;
+        float height=Math.Max(_project.Room.Height,_project.Items
+            .Where(item=>item.Kind is "wall" or "column" or "doorway" or "windowwall" or "slidingdoor" or "ceilingpanel")
+            .Select(item=>item.Y+item.Height).DefaultIfEmpty(0).Max());
+        float vertical=Math.Max(_project.Room.Height*.3f,height-_project.Room.Height*.3f);
+        float radius=new Vector3(bounds.Size.X/2,vertical,bounds.Size.Y/2).Length();
+        float halfFov=Mathf.Atan(Mathf.Tan(Mathf.DegToRad(42)/2)*Math.Min(1,aspect));
+        _distance=Math.Max(2,radius/Mathf.Sin(halfFov)*1.12f);
+        _camera.Far=Math.Max(100,_distance+radius*2);
+        RebuildRoom(); RebuildItems(); UpdateCamera();
+        _viewportHost.GrabFocus();
+        _status.Text="已回到房間視角";
     }
 
     private void ResetNavigation()
@@ -131,6 +156,9 @@ public partial class Main
     {
         if(input is not InputEventKey key || _fileDialog.Visible) return false;
         var code=key.PhysicalKeycode!=Key.None ? key.PhysicalKeycode : key.Keycode;
+        if(code==Key.Home && key.Pressed && !key.Echo && !key.CtrlPressed && !key.AltPressed && !key.ShiftPressed && !key.MetaPressed
+            && _packDialog?.Visible!=true && _viewportHost.HasFocus())
+        { ResetRoomView(); return true; }
         if(code==Key.Escape && key.Pressed && (_walkMode || _placingPerson))
         {
             _placingPerson=false;

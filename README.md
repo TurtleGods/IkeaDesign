@@ -10,7 +10,10 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Add dimension controlled door and window openings to the room's back and left walls.
 - Change floor, wall and ceiling colors. Show or hide the ceiling while editing.
 - Add and move sofas, tables, chairs, beds, kitchen cabinets, sinks, cooktops, refrigerators, shelves and independent wall segments. Door and window wall segments have dimension controlled openings. Edit measurements, position, rotation and finish.
-- Add ceiling lights. Edit brightness, range, color and optional shadows. Lighting is a rendering effect, not a physics simulation.
+- Add ceiling lights and LED strips. Strips start 5 cm below the room's ceiling. Set length, LEDs per meter, lumens per meter, dimming, color temperature and range. LED count follows length × density; total lumens follow length × lumens/m × dimming. Downward 120-degree light samples follow the length while preserving total output; LED specification count is independent of render samples.
+- Use **燈源開關** to rename each fixture's switch and control it independently, including imported light fixtures. The master switch controls all lights. Switch names, individual states, master state and lighting mode are saved with the room and support undo.
+- The blue hanging-head floor lamp binds its source to the actual bulb mesh, including when rotated or resized. Its bulb and inner reflector light up with the fixture's switch and color temperature. Selecting a fixture shows its actual source position in the scene; existing saved lamp assets do not need to be replaced.
+- Enable **僅燈光照明** in the lighting tab to remove ambient fill and the editor sun. Only active fixtures illuminate surfaces; all lights off leaves a dark interior. Switch back for bright editing. Wall occlusion is mandatory in this mode, including for previously saved lights with shadows disabled. New fixtures cast shadows by default. Opaque walls block direct light while genuine door/window openings remain open; floor-plan opening walls retain full-height shadow geometry. The compatibility viewport uses a 4096-pixel shadow atlas and a 64-light per-object limit. This is direct real-time lighting, without full indirect light bounces or calibrated lighting calculations.
 - Import a local `.glb` model with its real 3D geometry. Importing photos, product-page URLs and AI generation are no longer supported. Saved rooms containing unsupported object types cannot be opened.
 - Organize placed objects into collapsible room groups, assigned from floor areas or manually in the inspector. Selecting an object in the scene reveals its room; search also matches room names.
 - Installed pack models appear in the normal furniture, kitchen and lighting categories. Repeated model IDs display only the latest installed semantic version; historical assets remain available for saved rooms.
@@ -65,6 +68,13 @@ do not replace the application's latest release.
 Model-pack tests construct temporary archives from the tracked models and catalog
 instead of requiring historical Release ZIPs in the repository.
 
+The [wall air-conditioner pack](model-packs/air-conditioning/README.md) contains
+matching white indoor units at 840 × 315 × 270 mm (5 坪 label) and
+735 × 315 × 270 mm (4 坪 label), based on user-provided measurements.
+Install its ZIP through the model-pack importer, or import either GLB.
+Set the item's elevation to mount it on a wall; its origin is the bottom center.
+Rebuild with Blender using `tools/build_air_conditioner_pack.py`.
+
 ## Run from source
 
 Install the **Godot 4.7.2 .NET editor** and the **.NET 8 SDK**, then open `native/project.godot` and press F6/F5. On this development machine, a portable Godot editor was downloaded into `.tools/` and can be launched with:
@@ -96,10 +106,12 @@ The interface is in Traditional Chinese.
 - Choose an object from the catalog or model library, move its translucent preview into the room, then left-click to place it. Right-click or press Esc to cancel. Existing objects can still be selected and dragged across the floor.
 - Right drag in the 3D viewport to orbit.
 - Scroll to zoom.
+- Select a beam (a resized ceiling panel), column, wall or furniture item to see edge-to-wall clearances in centimeters, including wall thickness. In **距牆淨距**, enter a distance to position it; zero aligns it with the wall face and negative values show overlap. Directions follow the floor plan. Guides also follow placement previews. Measurements use horizontal rectangular footprints; door/window openings and vertical separation are not subtracted.
+- Click **回到房間** at the top right of the scene, or focus the scene and press **Home**, to restore the room framing, zoom and angle. This keeps room contents and measurements unchanged.
 - Choose **新增 → 空白房間** for an empty rectangular room or **新增 → B9 範例平面圖** to reset the sample plan.
 - Choose **漫遊** (walk), place a person on the floor, then use WASD or arrow keys. Near a chair, sofa, or bed, press X to sit and X again to stand. Click a reachable floor point to walk there; press Esc to exit.
 - Use **復原** or Ctrl+Z to reverse edits, and **儲存** or Ctrl+S to save.
-- Use the left panel tabs (**房間**, **物件**, **匯入**) to build the scene, and the right panel for exact measurements and light controls. The status bar shows the latest message and the mouse controls for the current mode.
+- Use the left panel tabs (**房間**, **物件**, **匯入**, **燈源開關**) to build the scene, and the right panel for exact measurements and light controls. The status bar shows the latest message and the mouse controls for the current mode.
 - Select an object and choose **匯出 GLB** to save a standalone model file for another project or application.
 - Choose **存入模型庫** in the details panel, then find the model under **物件 → 我的模型庫**. The library is stored in the app's local user data directory.
 

@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks ItemPlacement; do
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks ItemPlacement WallClearanceTest AirConditionerModels LightingControls LightOcclusion FloorLampEmitter; do
             echo "Running $test on $(uname -m)"
             limit=180
             if [ "$test" = ModelPacks ]; then

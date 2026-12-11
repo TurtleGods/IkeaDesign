@@ -9,7 +9,7 @@ public partial class Main
 	private const int PanelWidth = 312;
 	private Button _planTab = null!;
 	private Button _perspectiveTab = null!;
-	private readonly Button[] _leftTabs = new Button[3];
+	private readonly Button[] _leftTabs = new Button[4];
 	private Panel _statusDot = null!;
 	private string _statusShown = "";
 
@@ -35,7 +35,7 @@ public partial class Main
 		_viewportHost = new SubViewportContainer { Stretch = true, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
 		_viewportHost.FocusExited += () => { _movementKeys.Clear(); _walkPath.Clear(); };
 		body.AddChild(_viewportHost);
-		_viewport = new SubViewport { Size = new Vector2I(800, 600) };
+		_viewport = new SubViewport { Size = new Vector2I(800, 600),PositionalShadowAtlasSize=4096 };
 		_viewportHost.AddChild(_viewport);
 		var inputSurface = new SceneInputSurface { CanPlacePerson = CanPlacePersonAt, PlacePerson = point => PlacePersonAt(point, false) };
 		_sceneInput=inputSurface;
@@ -43,9 +43,21 @@ public partial class Main
 		inputSurface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		inputSurface.GuiInput += OnViewportInput;
 		_viewportHost.AddChild(inputSurface);
+		var clearances=new WallClearanceOverlay { Guides=ClearanceGuides,LabelFont=_fontRegular,MouseFilter=MouseFilterEnum.Ignore };
+		clearances.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		inputSurface.AddChild(clearances);
+		var lightSource=new LightSourceOverlay { Source=SelectedLightSource,LabelFont=_fontRegular,MouseFilter=MouseFilterEnum.Ignore };
+		lightSource.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		inputSurface.AddChild(lightSource);
 		var resizeOverlay=new ResizeHandleOverlay { Handles=ResizeHandles,MouseFilter=MouseFilterEnum.Ignore };
 		resizeOverlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		inputSurface.AddChild(resizeOverlay);
+		var resetView = Action("回到房間", ResetRoomView, "Button", "room");
+		resetView.TooltipText = "將整個房間置中並恢復縮放與角度（點選場景後按 Home）";
+		resetView.SetAnchorsPreset(LayoutPreset.TopRight);
+		resetView.OffsetLeft = -136; resetView.OffsetRight = -12;
+		resetView.OffsetTop = 12; resetView.OffsetBottom = 46;
+		inputSurface.AddChild(resetView);
 		_right = SidePanel(body, Side.Left, null);
 		root.AddChild(BuildStatusBar());
 		UpdateNavigationHint();
@@ -91,15 +103,12 @@ public partial class Main
 		var lighting = new CheckBox
 		{
 			Text = "室內燈光",
-			ButtonPressed = false,
+			ButtonPressed = _roomLightsEnabled,
 			SizeFlagsVertical = SizeFlags.ShrinkCenter,
 			TooltipText = "開關室內燈具。關閉時仍有柔和的編輯光源，讓家具細節保持清楚。"
 		};
-		lighting.Toggled += enabled =>
-		{
-			_roomLightsEnabled = enabled;
-			RebuildItems();
-		};
+		lighting.Toggled += SetRoomLightsEnabled;
+		_roomLightsToggle=lighting;
 		row.AddChild(lighting);
 		row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
@@ -127,7 +136,7 @@ public partial class Main
 		var tabs = Segmented();
 		tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		margin.AddChild(tabs);
-		var entries = new (string Label, string Icon, Action Show)[] { ("房間", "room", ShowRoomControls), ("物件", "sofa", ShowObjects), ("匯入", "import", ShowImport) };
+		var entries = new (string Label, string? Icon, Action Show)[] { ("房間", "room", ShowRoomControls), ("物件", "sofa", ShowObjects), ("匯入", "import", ShowImport), ("燈源開關", null, ShowLightSwitches) };
 		for (int index = 0; index < entries.Length; index++)
 		{
 			var tab = Action(entries[index].Label, entries[index].Show, "TabButton", entries[index].Icon);
@@ -143,9 +152,10 @@ public partial class Main
 	{
 		if (_leftSection != section) _left.GetParent().GetParent<ScrollContainer>().ScrollVertical = 0;
 		_leftSection = section;
-		var names = new[] { "room", "objects", "import" };
+		var names = new[] { "room", "objects", "import", "lights" };
 		for (int index = 0; index < names.Length; index++) _leftTabs[index].SetPressedNoSignal(names[index] == section);
 		Clear(_left);
+		_masterLightSwitch=null; _lightsOnlySwitch=null; _fixtureSwitchButtons.Clear();
 		_objectRows = null;
 		_objectRowButtons.Clear();
 	}
@@ -172,7 +182,7 @@ public partial class Main
 		return bar;
 	}
 
-	public override void _Process(double delta) => RefreshStatusTone();
+	public override void _Process(double delta) { RefreshStatusTone(); RefreshWallClearances(); RefreshLightSwitches(); }
 
 	// The status label is written from many places; its dot color follows whatever message is showing.
 	private void RefreshStatusTone()
@@ -322,13 +332,14 @@ public partial class Main
 		parent.AddChild(field);
 	}
 
-	private void Number(Container parent, string title, double value, double min, double max, double step, Action<double> changed, string suffix = "m")
+	private SpinBox Number(Container parent, string title, double value, double min, double max, double step, Action<double> changed, string suffix = "m")
 	{
 		var input = new SpinBox { MinValue = min, MaxValue = max, Step = Math.Min(step, .01), CustomArrowStep = step, Value = value, Suffix = suffix, SelectAllOnFocus = true, CustomMinimumSize = new Vector2(0, 32), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		TrackHistoryControl(input);
 		TrackHistoryControl(input.GetLineEdit());
 		input.ValueChanged += v => RunHistoryEdit("number:" + input.GetInstanceId(), () => changed(v));
 		Field(parent, title, input);
+		return input;
 	}
 
 	private void LightTemperatureField(Container parent,ItemData item)

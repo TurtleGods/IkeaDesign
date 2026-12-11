@@ -1,0 +1,10 @@
+{
+  "id": "wall-ac-white-840",
+  "name": "白色壁掛冷氣 5坪用 84 cm",
+  "dimensions_m": [0.84, 0.315, 0.27],
+  "coverage_label_ping": 5,
+  "reference": "User-provided photograph of a white HITACHI indoor air conditioner; overall dimensions provided by the user.",
+  "accuracy": "Independently authored visual approximation; external dimensions are specified, internal construction and hidden surfaces are inferred.",
+  "recommended_bottom_height_m": 2.2,
+  "properties": {"type": "object", "can_sit": false}
+}

@@ -128,6 +128,7 @@ public partial class Main
             _movementKeys.Clear();
             _cameraOffset+=new Vector3(_project.Room.CenterX-restored.Room.CenterX,0,_project.Room.CenterZ-restored.Room.CenterZ);
             _project=restored;
+            RestoreLightingState();
             _selectedId=restored.Items.Any(i=>i.Id==snapshot.SelectedId) ? snapshot.SelectedId : null;
             _selectedRoomSurface=restored.Room.UseDefaultShell ? snapshot.RoomSurface : null;
             if(ActivePerson==null) _walkMode=false;
@@ -138,6 +139,7 @@ public partial class Main
             {
                 case "objects": ShowObjects(); break;
                 case "import": ShowImport(); ShowInspector(); break;
+                case "lights": ShowLightSwitches(); ShowInspector(); break;
                 default: ShowRoomControls(); break;
             }
             UpdateCamera();

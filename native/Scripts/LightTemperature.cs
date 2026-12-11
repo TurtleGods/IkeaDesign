@@ -40,7 +40,7 @@ public static class LightTemperature
 
     public static void Normalize(HomeProject project)
     {
-        foreach(var item in project.Items.Where(item=>item.Kind is "light" or "model"))
+        foreach(var item in project.Items.Where(item=>item.Kind is "light" or "lightstrip" or "model"))
             item.ColorTemperatureKelvin=Resolve(item);
     }
 }

@@ -11,7 +11,7 @@ public partial class Main : Control
 	private static readonly HashSet<string> SupportedItemKinds = new(StringComparer.Ordinal)
 	{
 		"box", "person", "floorzone", "ceilingpanel", "sofa", "table", "cabinet", "sink", "cooktop",
-		"fridge", "bed", "chair", "shelf", "light", "wall", "column", "doorway", "slidingdoor", "windowwall", "model"
+		"fridge", "bed", "chair", "shelf", "light", "lightstrip", "wall", "column", "doorway", "slidingdoor", "windowwall", "model"
 	};
 	private HomeProject _project = B9FloorPlan.Create();
 	private string? _projectPath;
@@ -45,6 +45,7 @@ public partial class Main : Control
 
 	public override void _Ready()
 	{
+		_roomLightsEnabled=_project.RoomLightsEnabled;
 		BuildUi();
 		BuildWorld();
 		RebuildRoom();
@@ -66,9 +67,9 @@ public partial class Main : Control
 		world.AddChild(_camera);
 		var environment = new WorldEnvironment();
 		environment.Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("#e9e6df"), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = .78f };
-		world.AddChild(environment);
+		world.AddChild(environment); _lightingEnvironment=environment;
 		var sun = new DirectionalLight3D { RotationDegrees = new Vector3(-75, -30, 0), LightEnergy = .17f, ShadowEnabled = true, ShadowOpacity = .5f, DirectionalShadowMaxDistance = 28 };
-		world.AddChild(sun);
+		world.AddChild(sun); _editorSun=sun; ApplyLightingEnvironment();
 	}
 
 	private StandardMaterial3D MakeMaterial(string color, bool transparent = false)
@@ -124,7 +125,7 @@ public partial class Main : Control
 
 	private void BuildWorkspaceGrid()
 	{
-		if(_topView || _walkMode) return;
+		if(_topView || _walkMode || _project.LightsOnly) return;
 		var ground=Box(_roomRoot,new Vector3(40,.02f,40),new Vector3(0,-.12f,0),"#e8e5df");
 		ground.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
 		var lines=new ImmediateMesh();
@@ -322,12 +323,14 @@ public partial class Main : Control
 			case "light":
 				var lightColor=LightTemperature.ColorFor(LightTemperature.Resolve(item));
 				Box(root,new Vector3(w,.07f,d),new Vector3(0,h-.035f,0),"#e2e3df");
-				var bulb = new MeshInstance3D { Mesh = new SphereMesh { Radius = Math.Min(w,d)*.35f, Height = Math.Min(w,d)*.7f }, Position = new Vector3(0,h-.13f,0) };
-				bulb.MaterialOverride = new StandardMaterial3D { AlbedoColor = lightColor, EmissionEnabled = _roomLightsEnabled, Emission = lightColor, EmissionEnergyMultiplier = item.Brightness };
+				var bulb = new MeshInstance3D { Name="CeilingBulb",Mesh = new SphereMesh { Radius = Math.Min(w,d)*.35f, Height = Math.Min(w,d)*.7f }, Position = new Vector3(0,h-.13f,0),CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
+				bulb.MaterialOverride = new StandardMaterial3D { AlbedoColor = lightColor, EmissionEnabled = _roomLightsEnabled && item.LightEnabled, Emission = lightColor, EmissionEnergyMultiplier = item.Brightness };
 				root.AddChild(bulb);
-				var light = new OmniLight3D { Position = new Vector3(0,h-.25f,0), LightColor = lightColor, LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled };
+				var light = new OmniLight3D { Position = bulb.Position, LightColor = lightColor, LightEnergy = item.Brightness, OmniRange = item.LightRange, ShadowEnabled = item.CastShadows, Visible = _roomLightsEnabled && item.LightEnabled };
+				ConfigureFixtureShadows(light,item);
 				root.AddChild(light);
 				break;
+			case "lightstrip": BuildLightStrip(root,item); break;
 			case "wall":
 				Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color);
 				break;
@@ -347,14 +350,14 @@ public partial class Main : Control
 		return root;
 	}
 
-	private void BuildOpeningWall(Node3D root,ItemData item,bool window)
+	private void BuildOpeningWall(Node3D root,ItemData item,bool window,bool shadowGeometry=false)
 	{
 		float w=item.Width,d=item.Depth,h=item.Height;
 		float opening=Mathf.Clamp(item.OpeningWidth,.3f,Math.Max(.3f,w-.02f));
 		float bottom=window?Mathf.Clamp(item.SillHeight,.15f,Math.Max(.15f,h-.45f)):0;
 		float openingHeight=Mathf.Clamp(item.OpeningHeight,.3f,Math.Max(.3f,h-bottom-.15f));
 		float side=Math.Max(.01f,(w-opening)/2);
-		if (_topView)
+		if (_topView && !shadowGeometry)
 		{
 			Box(root,new Vector3(side,.12f,d),new Vector3(-(opening+side)/2,.06f,0),item.Color);
 			Box(root,new Vector3(side,.12f,d),new Vector3((opening+side)/2,.06f,0),item.Color);
@@ -374,6 +377,14 @@ public partial class Main : Control
 				arc.SurfaceEnd();
 				root.AddChild(new MeshInstance3D { Mesh=arc,MaterialOverride=new StandardMaterial3D { AlbedoColor=new Color("#4e5d54"),ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded } });
 				Box(root,new Vector3(.018f,.02f,opening),new Vector3(-opening/2,.14f,opening/2),"#4e5d54");
+			}
+			var occluder=new Node3D { Name="FullHeightWallOccluder" }; root.AddChild(occluder);
+			BuildOpeningWall(occluder,item,window,true);
+			foreach(var mesh in occluder.FindChildren("*","MeshInstance3D",true,false).OfType<MeshInstance3D>())
+			{
+				if(mesh.MaterialOverride is BaseMaterial3D material && material.Transparency!=BaseMaterial3D.TransparencyEnum.Disabled)
+					mesh.Visible=false;
+				else mesh.CastShadow=GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
 			}
 			return;
 		}
@@ -507,6 +518,7 @@ public partial class Main : Control
 
 	private ItemData CreateBuiltinItem(string kind,string label)
 	{
+		if(kind=="lightstrip") return new ItemData { Kind=kind,Name=label,Width=2,Height=.03f,Depth=.035f,Y=Math.Max(0,_project.Room.Height-.05f),ColorTemperatureKelvin=LightTemperature.DefaultKelvin,Brightness=2,LightRange=5 };
 		var dimensions=kind switch {"floorzone"=>new Vector3(2.4f,.04f,2.4f),"ceilingpanel"=>new Vector3(2.4f,.06f,2.4f),"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
 		var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z,Y=kind=="ceilingpanel"?_project.Room.Height:0 };
 		if(kind=="light") item.ColorTemperatureKelvin=LightTemperature.DefaultKelvin;
@@ -534,7 +546,7 @@ public partial class Main : Control
 	private void MarkDirty() { if(_restoringHistory)return;RecordHistory();RefreshObjectGroups();_status.Text=_historyState==_savedHistoryState?"已儲存":"尚未儲存"; }
 	private void NewBlankProject() => StartProject(new HomeProject { Items=new List<ItemData>() });
 	private void NewProject() => StartProject(B9FloorPlan.Create());
-	private void StartProject(HomeProject project) { ResetNavigation();_project=project;_projectPath=null;_selectedId=null;_selectedRoomSurface=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
+	private void StartProject(HomeProject project) { ResetNavigation();_project=project;RestoreLightingState();_projectPath=null;_selectedId=null;_selectedRoomSurface=null;_topView=true;_distance=Math.Max(_project.Room.Width,_project.Room.Depth)*1.9f;_projectName.Text=_project.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory();MarkDirty(); }
 
 	private void SetView(bool topView)
 	{
@@ -876,6 +888,10 @@ public partial class Main : Control
 			throw new IOException("不支援或無效的專案檔。");
 		if(data.Items.Any(i=>i.Width<=0||i.Depth<=0||i.Height<=0||i.Width>30||i.Depth>30||i.Height>8))
 			throw new IOException("專案含有無效的物件。");
+		if(data.Items.Any(item=>item.Kind=="lightstrip" && (item.StripLedsPerMeter<1 || item.StripLedsPerMeter>1000
+			|| !float.IsFinite(item.StripLumensPerMeter) || item.StripLumensPerMeter<0 || item.StripLumensPerMeter>10000
+			|| !float.IsFinite(item.StripDimmer) || item.StripDimmer<0 || item.StripDimmer>1)))
+			throw new IOException("專案含有無效的燈條規格。");
 		foreach (var item in data.Items)
 		{
 			// Older rooms may still reference the retired, hard-coded catalog sample.
@@ -888,6 +904,6 @@ public partial class Main : Control
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
 		foreach (var item in data.Items) FurnitureProperties.RestoreMissing(item);
 		LightTemperature.Normalize(data);
-		ResetNavigation();_project=data;_projectPath=path;_selectedId=null;_selectedRoomSurface=null;_draggingRoomSurface=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
+		ResetNavigation();_project=data;RestoreLightingState();_projectPath=path;_selectedId=null;_selectedRoomSurface=null;_draggingRoomSurface=null;_projectName.Text=data.Name;RebuildRoom();RebuildItems();ShowRoomControls();UpdateCamera();ResetHistory(true);_status.Text="已開啟";
 	}
 }

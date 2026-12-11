@@ -1,0 +1,10 @@
+{
+  "id": "wall-ac-white-735",
+  "name": "白色壁掛冷氣 4坪用 73.5 cm",
+  "dimensions_m": [0.735, 0.315, 0.27],
+  "coverage_label_ping": 4,
+  "reference": "Same style as the user-provided white HITACHI indoor unit, with the smaller width specified by the user.",
+  "accuracy": "Independently authored visual approximation; external dimensions are specified, internal construction and hidden surfaces are inferred.",
+  "recommended_bottom_height_m": 2.2,
+  "properties": {"type": "object", "can_sit": false}
+}

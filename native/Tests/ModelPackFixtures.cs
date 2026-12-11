@@ -16,6 +16,9 @@ internal static class ModelPackFixtures
     public static string Starter(string directory)
         => Build("starter", null, directory);
 
+    public static string AirConditioning(string directory)
+        => Build("air-conditioning", null, directory);
+
     public static string Lounge(string version, string directory)
         => Build("lounge", version, directory);
 

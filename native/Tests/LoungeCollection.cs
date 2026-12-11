@@ -53,7 +53,9 @@ public partial class LoungeCollection : Node
             Set("_roomLightsEnabled", true); Invoke("RebuildItems");
             var lampNode = Field<Dictionary<string, Node3D>>("_itemNodes")[lamp.Id];
             var light = lampNode.GetNode<SpotLight3D>("FixtureLight");
-            if (!lamp.EmitsLight || !light.Visible || Math.Abs(light.Position.Y - 1.633f) > .001f || Math.Abs(light.LightEnergy - .625f) > .001f)
+            var bulb=lampNode.FindChildren("*","MeshInstance3D",true,false).OfType<MeshInstance3D>().Single(mesh=>mesh.Name=="RecessedWarmBulb");
+            var bulbCenter=bulb.GlobalTransform*bulb.Mesh.GetAabb().GetCenter();
+            if (!lamp.EmitsLight || !light.Visible || light.GlobalPosition.DistanceTo(bulbCenter) > .001f || Math.Abs(light.LightEnergy - .625f) > .001f)
                 throw new Exception("Floor lamp light defaults/position failed.");
             lamp.EmitsLight = false; Invoke("RebuildItems");
             if (Field<Dictionary<string, Node3D>>("_itemNodes")[lamp.Id].HasNode("FixtureLight")) throw new Exception("Lamp off switch failed.");

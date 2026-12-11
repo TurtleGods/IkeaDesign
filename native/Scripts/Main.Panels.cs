@@ -36,6 +36,7 @@ public partial class Main
 		"fridge" => ("冰箱", "fridge"),
 		"shelf" => ("層架", "shelf"),
 		"light" => ("吸頂燈", "light"),
+		"lightstrip" => ("燈條", "light"),
 		"person" => ("人物", "person"),
 		"model" => ("3D 模型", "cube"),
 		_ => ("物件", "cube")
@@ -141,7 +142,7 @@ public partial class Main
 			("結構", new[] { ("floorzone", "地板區域", "地板區域"), ("ceilingpanel", "天花板", "天花板"), ("wall", "牆", "牆段"), ("doorway", "門", "門洞"), ("windowwall", "窗", "窗牆") }),
 			("家具", new[] { ("sofa", "沙發", "沙發"), ("table", "桌子", "桌子"), ("chair", "椅子", "椅子"), ("bed", "床", "床"), ("shelf", "層架", "層架") }),
 			("廚房", new[] { ("cabinet", "廚櫃", "廚櫃"), ("sink", "水槽", "水槽"), ("cooktop", "爐台", "爐台"), ("fridge", "冰箱", "冰箱") }),
-			("燈光", new[] { ("light", "吸頂燈", "吸頂燈") }),
+			("燈光", new[] { ("light", "吸頂燈", "吸頂燈"), ("lightstrip", "燈條", "天花板燈條") }),
 			("人物", new[] { ("person", "人物", "人物 170 cm") })
 		};
 		foreach (var group in groups)
@@ -260,6 +261,8 @@ public partial class Main
 
 	private void ShowInspector()
 	{
+		_clearanceFields.Clear(); _clearancePositionX=null; _clearancePositionZ=null;
+		_inspectorLightSwitch=null; _stripSummary=null;
 		Clear(_right);
 		_inspectorTitle = null;
 		foreach (var (id, row) in _objectRowButtons) row.SetPressedNoSignal(id == _selectedId);
@@ -339,19 +342,20 @@ public partial class Main
 
 		Section(_right, "尺寸");
 		var size = Row(_right);
-		Number(size, "寬", item.Width, .1, 20, .05, v => UpdateItem(item, i => i.Width = (float)v));
+		Number(size, item.Kind=="lightstrip" ? "長度" : "寬", item.Width, .1, 20, .05, v => UpdateItem(item, i => i.Width = (float)v));
 		Number(size, "深", item.Depth, .04, 20, .05, v => UpdateItem(item, i => i.Depth = (float)v));
 		Number(size, item.Kind is "floorzone" or "ceilingpanel" || item.Properties?.Type == "rug" ? "厚度" : "高", item.Height,
 			item.Kind == "model" ? .001 : .02, 8, item.Properties?.Type == "rug" ? .001 : .05, v => UpdateItem(item, i => i.Height = (float)v));
 
 		Section(_right, "位置");
 		var position = Row(_right);
-		Number(position, "X", item.X, -30, 30, .05, v => UpdateItem(item, i => i.X = (float)v));
-		Number(position, "Z", item.Z, -30, 30, .05, v => UpdateItem(item, i => i.Z = (float)v));
+		_clearancePositionX=Number(position, "X", item.X, -30, 30, .05, v => UpdateItem(item, i => i.X = (float)v));
+		_clearancePositionZ=Number(position, "Z", item.Z, -30, 30, .05, v => UpdateItem(item, i => i.Z = (float)v));
 		Number(position, "離地高度", item.Y, -2, 8, .05, v => UpdateItem(item, i => i.Y = (float)v));
 		var rotation = Row(_right);
 		Number(rotation, "旋轉", item.Rotation * 180 / Mathf.Pi, -360, 360, 5, v => UpdateItem(item, i => i.Rotation = (float)v * Mathf.Pi / 180), "°");
 		rotation.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 });
+		ShowWallClearanceControls(item);
 
 		if (item.Kind is "doorway" or "windowwall" or "slidingdoor")
 		{
@@ -375,16 +379,15 @@ public partial class Main
 				Number(glass, "下方固定玻璃", item.FixedGlassHeight, 0, 4, .01, v => UpdateItem(item, i => i.FixedGlassHeight = (float)v));
 			}
 		}
-		if (item.Kind == "light")
+		if (item.Kind is "light" or "lightstrip")
 		{
 			Section(_right, "燈光");
 			var lighting = Row(_right);
-			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
+			if(item.Kind=="lightstrip") StripLightingControls(item);
+			else Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
 			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
 			LightTemperatureField(_right,item);
-			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
-			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
-			_right.AddChild(shadows);
+			FixtureShadowControl(item);
 		}
 		else if (item.Kind == "model")
 		{
@@ -397,9 +400,7 @@ public partial class Main
 			Number(lighting, "亮度", Math.Round(item.Brightness * LumensPerEnergy), 0, 8000, 50, v => UpdateItem(item, i => i.Brightness = (float)v / LumensPerEnergy), "lm");
 			Number(lighting, "照射範圍", item.LightRange, .5, 20, .25, v => UpdateItem(item, i => i.LightRange = (float)v));
 			LightTemperatureField(_right,item);
-			var shadows = new CheckBox { Text = "投射陰影", ButtonPressed = item.CastShadows, TooltipText = "陰影會耗用較多 GPU 資源，關閉可讓編輯更順暢。" };
-			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
-			_right.AddChild(shadows);
+			FixtureShadowControl(item);
 		}
 		else
 		{
@@ -408,6 +409,14 @@ public partial class Main
 		}
 
 		Section(_right, "動作");
+		if(IsLightFixture(item))
+		{
+			var enabled=new CheckButton { Text="這盞燈開啟",ButtonPressed=item.LightEnabled };
+			_inspectorLightSwitch=enabled;
+			enabled.Toggled+=value=>SetLightEnabled(item,value);
+			_right.AddChild(enabled);
+			_right.AddChild(Wide(Action("管理燈源開關",ShowLightSwitches,"Button","light")));
+		}
 		var reuse = Row(_right, 6);
 		var library = Wide(Action("存入模型庫", () => SaveSelectedToLibrary(item.Id), "Button", "bookmark"));
 		library.TooltipText = "把這個物件存到我的模型庫，供其他專案使用";
