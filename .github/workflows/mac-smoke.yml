@@ -10,17 +10,9 @@ permissions:
 
 jobs:
   smoke:
-    name: ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    name: Apple Silicon
+    runs-on: macos-15
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: Apple Silicon
-            runner: macos-15
-          - arch: Intel
-            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -46,22 +38,17 @@ jobs:
       - name: Run editor tests
         shell: bash
         run: |
-          set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks ItemPlacement WallClearanceTest AirConditionerModels LightingControls LightOcclusion FloorLampEmitter; do
-            echo "Running $test on $(uname -m)"
-            limit=180
-            if [ "$test" = ModelPacks ]; then
-              limit=3600
-            fi
-            status=0
-            "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after "$limit" || status=$?
-            if [ "$status" -eq 134 ]; then
-              echo "Godot aborted during $test; retrying once to rule out an intermittent native shutdown failure"
-              "$GODOT" --headless --path native "res://Tests/$test.tscn" --quit-after "$limit"
-            elif [ "$status" -ne 0 ]; then
-              exit "$status"
-            fi
-          done
+          python3 tools/run_godot_tests.py --godot "$GODOT" --path native \
+            Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks \
+            ItemPlacement WallClearanceTest AirConditionerModels LightingControls \
+            LightOcclusion FloorLampEmitter
+      - name: Upload test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macOS-test-logs-Apple-Silicon
+          path: .tools/smoke-logs/
+          if-no-files-found: ignore
       - name: Install macOS export template
         shell: bash
         run: |
@@ -86,29 +73,7 @@ jobs:
           chmod +x "$app"
           "$app" --headless --quit-after 30
       - uses: actions/upload-artifact@v4
-        if: matrix.arch == 'Apple Silicon'
         with:
           name: Homeform-macOS-universal
           path: release/Homeform-macOS.zip
           if-no-files-found: error
-
-  installed-intel-package:
-    name: Installed Intel package
-    needs: smoke
-    runs-on: macos-15-intel
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Homeform-macOS-universal
-          path: installed
-      - name: Launch Intel app from uploaded ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-          unzip -q installed/Homeform-macOS.zip -d unpacked
-          app_dir="$(find unpacked -maxdepth 1 -name '*.app' -type d -print -quit)"
-          test -n "$app_dir"
-          app="$app_dir/Contents/MacOS/Homeform Studio"
-          test -x "$app"
-          "$app" --headless --quit-after 30

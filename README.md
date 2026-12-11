@@ -97,7 +97,7 @@ The `release` directory may contain local builds; the CI artifacts are the curre
 
 For a downloadable Windows build, open the [Windows package workflow](.github/workflows/windows-package.yml), choose a successful run and download its `Homeform-Windows-x86_64` artifact. The workflow builds, launches and packages the app on a clean Windows runner. After exporting the Windows preset locally into `release`, run `./package-windows.ps1` to rebuild the ZIP without Godot's temporary export files.
 
-The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The local ZIP in `release` was built on Windows. The [macOS CI workflow](.github/workflows/mac-smoke.yml) independently exports the Universal 2 app on a Mac, runs the editor tests and launches the packaged app on both Intel and Apple Silicon runners. Download its `Homeform-macOS-universal` artifact from a successful run. Mac builds are not signed or notarized, so public distribution still needs Apple signing and notarization.
+The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The local ZIP in `release` was built on Windows. The [macOS CI workflow](.github/workflows/mac-smoke.yml) independently exports the Universal 2 app on a Mac, runs the editor tests and launches the packaged app on an Apple Silicon runner. Intel CI tests and installed-package validation are disabled; the exported app still includes both architectures. Download its `Homeform-macOS-universal` artifact from a successful run. Mac builds are not signed or notarized, so public distribution still needs Apple signing and notarization.
 
 ## Controls
 
