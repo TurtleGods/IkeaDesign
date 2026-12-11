@@ -34,7 +34,7 @@ public partial class AiIntegration : Node
             var cli = ProjectSettings.GlobalizePath("res://../tests/FakeAiGenerator/bin/Debug/net8.0/FakeAiGenerator.dll");
             var fixture = System.Environment.GetEnvironmentVariable("HOMEFORM_TEST_GLB");
             if (string.IsNullOrWhiteSpace(fixture))
-                System.Environment.SetEnvironmentVariable("HOMEFORM_TEST_GLB", ProjectSettings.GlobalizePath("res://Assets/catalog-sofa-204.glb"));
+                System.Environment.SetEnvironmentVariable("HOMEFORM_TEST_GLB", ProjectSettings.GlobalizePath("res://../model-packs/starter/models/micke-white-80354276-approx.glb"));
             typeof(Main).GetField("_aiCliPath", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_editor, cli);
             typeof(Main).GetField("_pendingAiItemId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_editor, _photoId);
             typeof(Main).GetMethod("StartAiGeneration", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_editor, null);

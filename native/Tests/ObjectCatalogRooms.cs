@@ -97,10 +97,11 @@ public partial class ObjectCatalogRooms : Node
             if (Field<Control>("_left").FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == "已安裝套件"))
                 throw new Exception("A separate installed-pack section remains.");
             Tiles().Single(b => b.GetMeta("catalog_model_id").AsString() == "striped-rug-black-white-240x170").EmitSignal(BaseButton.SignalName.Pressed);
+            PlacementTestInput.Confirm(editor,new Vector3(bedroom.X,0,bedroom.Z));
             var rug = project.Items.Last();
             if (Math.Abs(rug.Y - .05f) > .000001f || Math.Abs(rug.Height - .006f) > .000001f) throw new Exception("Rug catalog placement lost elevation/thickness.");
             using (var navigation = new WalkNavigation(new HomeProject { Items = new() { rug } }, .224f, 1.70f))
-                if (!navigation.CanStand(Vector2.Zero)) throw new Exception("Elevated rug blocks walking.");
+                if (!navigation.CanStand(new Vector2(rug.X,rug.Z))) throw new Exception("Elevated rug blocks walking.");
             rug.Y = .08f;
             var saved = Path.Combine(temp, "room.homeform.json"); Invoke("SaveProject", saved); Invoke("LoadProject", saved);
             var restored = Field<HomeProject>("_project");

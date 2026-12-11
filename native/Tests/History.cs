@@ -42,7 +42,7 @@ public partial class History : Node
             Undo();
             if(Project().Name!="我的家" || title.Text!="我的家") throw new Exception("Project-name undo failed.");
 
-            Invoke(editor,"AddItem","catalogsofa","Sofa");
+            Invoke(editor,"AddItem","sofa","Sofa");
             var sofa=Project().Items.Single();
             float originalWidth=sofa.Width;
             var right=Field<VBoxContainer>(editor,"_right");
@@ -89,7 +89,7 @@ public partial class History : Node
             image.SavePng(imagePath);
             Invoke(editor,"ImportAsset",imagePath,"photo");
             Undo();
-            if(Project().Items.Count!=1 || Project().Items.Single().Kind!="catalogsofa") throw new Exception("Photo-import undo failed.");
+            if(Project().Items.Count!=1 || Project().Items.Single().Kind!="sofa") throw new Exception("Photo-import undo failed.");
 
             Invoke(editor,"BeginPlacePerson",false);
             var placement=Screen(new Vector3(-1,0,1));

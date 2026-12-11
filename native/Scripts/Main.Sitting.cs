@@ -7,7 +7,7 @@ public partial class Main
 {
 	private const float SitReach = 1.0f;
 
-	private static bool IsSeat(ItemData item) => item.Kind is "chair" or "sofa" or "catalogsofa" or "bed"
+	private static bool IsSeat(ItemData item) => item.Kind is "chair" or "sofa" or "bed"
 		|| (item.Kind == "model" && item.Properties?.CanSit == true);
 
 	// Height of the surface a person sits on, measured from the seat item's own origin.
@@ -16,7 +16,6 @@ public partial class Main
 	{
 		"chair" => seat.Height * .55f + .035f,
 		"sofa" => seat.Height * .59f,
-		"catalogsofa" => seat.Height * .564f,
 		_ => .47f
 	};
 
@@ -26,7 +25,6 @@ public partial class Main
 	{
 		"chair" => -seat.Depth / 2 + .08f,
 		"sofa" => -seat.Depth * .275f,
-		"catalogsofa" => -seat.Depth * .23f,
 		_ => seat.Depth / 2 - .45f
 	};
 

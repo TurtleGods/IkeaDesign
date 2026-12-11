@@ -69,7 +69,7 @@ public partial class Main
         var model = entry.Model;
         string type = model.Properties?.Type ?? "model";
         string icon = type == "lamp" ? "light" : type == "rug" ? "floor" : KindInfo(type).Icon;
-        var tile = Wide(Action(model.Name, () => ImportPackModel(entry.Pack, model), "TileButton"));
+        var tile = Wide(Action(model.Name, () => BeginPackPlacement(entry.Pack, model), "TileButton"));
         tile.Icon = Icon(icon, 22); tile.IconAlignment = HorizontalAlignment.Center;
         tile.VerticalIconAlignment = VerticalAlignment.Top; tile.ClipText = true;
         tile.CustomMinimumSize = new Vector2(0, 62); tile.SizeFlagsVertical = SizeFlags.Fill;
@@ -83,16 +83,19 @@ public partial class Main
     {
         try
         {
-            ImportAsset(Path.Combine(pack.Directory,model.File),"model");
-            var item = _project.Items.Last();
-            item.Name = model.Name;
-            item.Width = model.Dimensions[0]; item.Height = model.Dimensions[1]; item.Depth = model.Dimensions[2];
-            if (model.Properties != null) item.Properties = model.Properties.Copy();
-            ApplyFurnitureDefaults(item);
-            PlaceFloorCovering(item);
-            RebuildItems(); ShowObjects(); MarkDirty();
+            CommitPlacedItem(PreparePackModel(pack,model));
             _status.Text = $"已加入「{model.Name}」。";
         }
         catch (Exception error) { _status.Text = "套件物件匯入失敗：" + error.Message; }
+    }
+
+    private ItemData PreparePackModel(InstalledModelPack pack,ModelPackEntry model)
+    {
+        var item=PrepareAsset(Path.Combine(pack.Directory,model.File),"model");
+        item.Name=model.Name;
+        item.Width=model.Dimensions[0]; item.Height=model.Dimensions[1]; item.Depth=model.Dimensions[2];
+        if(model.Properties!=null) item.Properties=model.Properties.Copy();
+        ApplyFurnitureDefaults(item); PlaceFloorCovering(item);
+        return item;
     }
 }

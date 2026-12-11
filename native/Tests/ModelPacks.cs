@@ -92,6 +92,7 @@ public partial class ModelPacks : Node
             int count=project.Items.Count;
             var modelButton=Field<Control>("_left").FindChildren("*","Button",true,false).OfType<Button>().Single(b=>b.Text==preview.Manifest.Models[0].Name);
             modelButton.EmitSignal(BaseButton.SignalName.Pressed);
+            PlacementTestInput.Confirm(editor);
             var desk=project.Items.Last();
             if(project.Items.Count!=count+1 || desk.Kind!="model" || Math.Abs(desk.Width-1.05f)>.001f || Math.Abs(desk.Height-.75f)>.001f || Math.Abs(desk.Depth-.5f)>.001f)
                 throw new Exception("Pack model placement lost its dimensions.");

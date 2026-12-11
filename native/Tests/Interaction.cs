@@ -43,20 +43,20 @@ public partial class Interaction : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if(Field<string>(editor,"_selectedId")!=item.Id)throw new Exception("Mouse click did not select the sofa.");
             float initialX=item.X,initialZ=item.Z;
-            // Drag away from the room center so this sofa cannot overlap the catalog sofa picked next.
+            // Drag away from the room center so this sofa cannot overlap the second sofa picked next.
             var destination = screen+new Vector2(-60,25);
             GetViewport().PushInput(new InputEventMouseMotion { Position=destination,GlobalPosition=destination,Relative=destination-screen,ButtonMask=MouseButtonMask.Left },true);
             GetViewport().PushInput(new InputEventMouseButton { Position=destination,GlobalPosition=destination,ButtonIndex=MouseButton.Left,Pressed=false },true);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if(Math.Abs(item.X-initialX)+Math.Abs(item.Z-initialZ)<.01f)throw new Exception("Mouse drag did not move the sofa.");
             if(Field<bool>(editor,"_dragging"))throw new Exception("Mouse release did not stop dragging.");
-            typeof(Main).GetMethod("AddItem",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(editor,new object[]{"catalogsofa","Catalog sofa"});
+            typeof(Main).GetMethod("AddItem",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(editor,new object[]{"sofa","Sofa"});
             for (int frame = 0; frame < 3; frame++) await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             var catalog = data.Items.Last();
             point=camera.UnprojectPosition(new Vector3(catalog.X,.44f,catalog.Z));
             screen=host.GetGlobalTransformWithCanvas()*point;
             GetViewport().PushInput(new InputEventMouseButton { Position=screen,GlobalPosition=screen,ButtonIndex=MouseButton.Left,Pressed=true },true);
-            if(Field<string>(editor,"_selectedId")!=catalog.Id || !Field<bool>(editor,"_dragging"))throw new Exception("Catalog sofa pick failed.");
+            if(Field<string>(editor,"_selectedId")!=catalog.Id || !Field<bool>(editor,"_dragging"))throw new Exception("Second sofa pick failed.");
             var outside = new Vector2(host.GlobalPosition.X+host.Size.X+50,screen.Y);
             GetViewport().PushInput(new InputEventMouseMotion { Position=outside,GlobalPosition=outside,Relative=outside-screen,ButtonMask=MouseButtonMask.Left },true);
             GetViewport().PushInput(new InputEventMouseButton { Position=outside,GlobalPosition=outside,ButtonIndex=MouseButton.Left,Pressed=false },true);

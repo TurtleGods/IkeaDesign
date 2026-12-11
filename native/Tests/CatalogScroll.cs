@@ -32,7 +32,7 @@ public partial class CatalogScroll : Node
             {
                 var tile = Field<Control>("_left").FindChildren("*", "Button", true, false).OfType<Button>()
                     .Single(b => b.HasMeta("catalog_model_id") && b.GetMeta("catalog_model_id").AsString() == id);
-                tile.EmitSignal(BaseButton.SignalName.Pressed); await Layout();
+                tile.EmitSignal(BaseButton.SignalName.Pressed); PlacementTestInput.Confirm(editor); await Layout();
                 if (Math.Abs(scroll.ScrollVertical - position) > 1) throw new Exception($"Adding {id} moved catalog from {position} to {scroll.ScrollVertical}.");
             }
             Invoke("AddItem", "chair", "另一張椅子"); await Layout();

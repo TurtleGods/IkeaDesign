@@ -70,7 +70,7 @@ public sealed class WalkNavigation : IDisposable
         return elevation;
     }
 
-    private bool OnFloor(Vector2 point)
+    public bool OnFloor(Vector2 point)
     {
         if(_project.Room.UseDefaultShell)
             return Math.Abs(point.X-_project.Room.CenterX)<=_project.Room.Width/2 && Math.Abs(point.Y-_project.Room.CenterZ)<=_project.Room.Depth/2;

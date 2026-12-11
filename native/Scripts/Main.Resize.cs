@@ -13,7 +13,7 @@ public partial class Main
 
     private ResizeTarget? SelectedResizeTarget()
     {
-        if(_walkMode || _placingPerson || _camera==null) return null;
+        if(_walkMode || _placingPerson || _placementItem!=null || _camera==null) return null;
         var item=_project.Items.FirstOrDefault(i=>i.Id==_selectedId);
         if(item!=null)
         {

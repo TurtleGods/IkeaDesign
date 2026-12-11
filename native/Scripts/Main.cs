@@ -226,19 +226,15 @@ public partial class Main : Control
 		}
 	}
 
-	private void CreateItem(ItemData item)
+	private Node3D CreateItem(ItemData item,bool preview=false)
 	{
 		var root = new Node3D { Name = item.Id, Position = new Vector3(item.X, item.Y, item.Z), Rotation = new Vector3(0, item.Rotation, 0) };
-		_itemRoot.AddChild(root); _itemNodes[item.Id] = root;
+		if(preview) _itemRoot.GetParent().AddChild(root);
+		else { _itemRoot.AddChild(root); _itemNodes[item.Id] = root; }
 		var w = item.Width; var d = item.Depth; var h = item.Height;
 		switch (item.Kind)
 		{
 			case "person": root.AddChild(BuildPerson(item)); break;
-			case "catalogsofa":
-				var catalogSofa = CatalogSofa.Create(item.Color);
-				catalogSofa.Scale = new Vector3(w/2.04f,h/.78f,d/.89f);
-				root.AddChild(catalogSofa);
-				break;
 			case "floorzone":
 				Box(root, new Vector3(w,h,d), new Vector3(0,-h/2+.015f,0), item.Color);
 				if (_topView && !string.IsNullOrWhiteSpace(item.PlanLabel))
@@ -343,12 +339,14 @@ public partial class Main : Control
 			case "model": BuildModel(root,item); AddFixtureLight(root,item); break;
 			default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
 		}
+		if(preview) return root;
 		var hit = new StaticBody3D(); hit.SetMeta("item_id", item.Id); root.AddChild(hit);
 		float centerY = item.Kind == "floorzone" ? -h/2+.015f : item.Kind == "ceilingpanel" ? 0 : h/2;
 		var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(Math.Max(w,.1f),Math.Max(h,.1f),Math.Max(d,.1f)) }, Position = new Vector3(0,centerY,0) };
 		hit.AddChild(shape);
 		if (_selectedId == item.Id) AddSelection(root,item);
 		if (_walkMode && item.Id==_activePersonId) root.Visible=false;
+		return root;
 	}
 
 	private void BuildOpeningWall(Node3D root,ItemData item,bool window)
@@ -632,21 +630,24 @@ public partial class Main : Control
 	}
 
 	private void AddItem(string kind,string label)
+		=> CommitPlacedItem(CreateBuiltinItem(kind,label));
+
+	private ItemData CreateBuiltinItem(string kind,string label)
 	{
 		var dimensions=kind switch {"floorzone"=>new Vector3(2.4f,.04f,2.4f),"ceilingpanel"=>new Vector3(2.4f,.06f,2.4f),"sofa"=>new Vector3(2.0f,.78f,.9f),"table"=>new Vector3(1.2f,.42f,.7f),"chair"=>new Vector3(.55f,.85f,.55f),"bed"=>new Vector3(1.6f,.65f,2f),"cabinet"=>new Vector3(1.8f,.9f,.6f),"sink"=>new Vector3(.9f,.9f,.6f),"cooktop"=>new Vector3(.9f,.9f,.6f),"fridge"=>new Vector3(.7f,1.9f,.7f),"wall" or "doorway" or "windowwall"=>new Vector3(2.4f,_project.Room.Height,.12f),"light"=>new Vector3(.24f,2.7f,.24f),_=>new Vector3(1f,1.8f,.35f)};
 		var item=new ItemData { Kind=kind,Name=label,Width=dimensions.X,Height=dimensions.Y,Depth=dimensions.Z,Y=kind=="ceilingpanel"?_project.Room.Height:0 };
 		if(kind=="light") item.ColorTemperatureKelvin=LightTemperature.DefaultKelvin;
-		if(kind=="catalogsofa"){item.Width=2.04f;item.Depth=.89f;item.Height=.78f;item.Color="#a18c76";}
 		if(kind=="wall"||kind=="doorway"||kind=="windowwall")item.Color=_project.Room.WallColor;
 		if(kind=="floorzone")item.Color=_project.Room.FloorColor;
 		if(kind=="ceilingpanel")item.Color=_project.Room.CeilingColor;
 		if(kind=="windowwall"){item.OpeningWidth=1.2f;item.OpeningHeight=1.1f;item.SillHeight=.85f;}
-		_project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
+		return item;
 	}
 
-	private void SelectItem(string? id) { BreakUndoMerge();bool hadRoomSurface=_selectedRoomSurface!=null;_selectedRoomSurface=null;_historyRoomSurface=null;_selectedId=id;_historySelection=id;if(hadRoomSurface)RebuildRoom();RebuildItems();ShowInspector();RevealSelectedRow(); }
+	private void SelectItem(string? id) { CancelItemPlacement();BreakUndoMerge();bool hadRoomSurface=_selectedRoomSurface!=null;_selectedRoomSurface=null;_historyRoomSurface=null;_selectedId=id;_historySelection=id;if(hadRoomSurface)RebuildRoom();RebuildItems();ShowInspector();RevealSelectedRow(); }
 	private void SelectRoomSurface(string surface)
 	{
+		CancelItemPlacement();
 		BreakUndoMerge();
 		_selectedId=null;
 		_historySelection=null;
@@ -669,6 +670,7 @@ public partial class Main : Control
 		RebuildRoom();
 		RebuildItems();
 		UpdateCamera();
+		BuildPlacementPreview();
 	}
 
 	private void UpdateCamera()
@@ -709,10 +711,12 @@ public partial class Main : Control
 			_camera.Position=target+new Vector3(Mathf.Sin(_yaw)*Mathf.Cos(_pitch),Mathf.Sin(_pitch),Mathf.Cos(_yaw)*Mathf.Cos(_pitch))*_distance;
 			_camera.LookAt(target);
 		}
+		if(_placementScreen is { } screen) UpdatePlacementAt(screen);
 	}
 
 	public override void _Input(InputEvent input)
 	{
+		if(HandlePlacementInput(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleUndoKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleSaveKey(input)){GetViewport().SetInputAsHandled();return;}
 		if(HandleDeleteKey(input)){GetViewport().SetInputAsHandled();return;}
@@ -837,8 +841,8 @@ public partial class Main : Control
 		{
 			switch(_pendingImport)
 			{
-				case "photo": ImportAsset(path,"photo");break;
-				case "model": ImportAsset(path,"model");break;
+				case "photo": BeginItemPlacement(PrepareAsset(path,"photo"));break;
+				case "model": BeginItemPlacement(PrepareAsset(path,"model"));break;
 				case "model-pack": _ = PreviewModelPack(path);break;
 				case "ai-cli": ChooseAiCli(path);break;
 				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
@@ -928,6 +932,9 @@ public partial class Main : Control
 	}
 
 	private void ImportAsset(string path,string kind)
+		=> CommitPlacedItem(PrepareAsset(path,kind));
+
+	private ItemData PrepareAsset(string path,string kind)
 	{
 		if(!System.IO.File.Exists(path))throw new IOException("檔案不存在。");
 		var item=new ItemData { Kind=kind,Name=Path.GetFileNameWithoutExtension(path),AssetPath=path,Width=1.2f,Depth=kind=="photo"?.12f:1.2f,Height=1.2f };
@@ -962,7 +969,7 @@ public partial class Main : Control
 		if (kind == "model") item.Properties = FurnitureProperties.ReadGlb(path);
 		ApplyFurnitureDefaults(item);
 		PlaceFloorCovering(item);
-		_project.Items.Add(item);_selectedId=item.Id;RebuildItems();ShowObjects();MarkDirty();
+		return item;
 	}
 
 	private void ImportImageUrl()
@@ -1017,23 +1024,16 @@ public partial class Main : Control
 		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="無法建立圖片快取。";return;}
 		var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
 		if(image.SavePng(path)!=Error.Ok){_status.Text="無法儲存下載的圖片。";return;}
-		RunHistoryEdit("image-url:"+path,()=>
+		var imported=PrepareAsset(path,"photo");
+		if(productDimensions is { } productSize)
 		{
-			ImportAsset(path,"photo");
-			if(productDimensions is { } dimensions)
-			{
-				var imported=_project.Items.Last();
-				imported.Width=Mathf.Clamp(dimensions.Width,.1f,20f);
-				imported.Height=Mathf.Clamp(dimensions.Height,.02f,8f);
-				imported.Depth=Mathf.Clamp(dimensions.Depth,.04f,20f);
-				RebuildItems();
-			}
-			var name=source==null?"匯入的圖片":Path.GetFileNameWithoutExtension(source.AbsolutePath);
-			_project.Items.Last().Name=string.IsNullOrWhiteSpace(name)?"匯入的圖片":Uri.UnescapeDataString(name);
-			MarkDirty();
-		});
-		ShowObjects();
-		_status.Text=productDimensions.HasValue?"圖片已匯入，並套用商品尺寸":"圖片已匯入";
+			imported.Width=Mathf.Clamp(productSize.Width,.1f,20f);
+			imported.Height=Mathf.Clamp(productSize.Height,.02f,8f);
+			imported.Depth=Mathf.Clamp(productSize.Depth,.04f,20f);
+		}
+		var name=source==null?"匯入的圖片":Path.GetFileNameWithoutExtension(source.AbsolutePath);
+		imported.Name=string.IsNullOrWhiteSpace(name)?"匯入的圖片":Uri.UnescapeDataString(name);
+		BeginItemPlacement(imported);
 	}
 
 	private bool HandleSaveKey(InputEvent input)
@@ -1079,7 +1079,12 @@ public partial class Main : Control
 			throw new IOException("不支援或無效的專案檔。");
 		if(data.Items.Any(i=>i.Width<=0||i.Depth<=0||i.Height<=0||i.Width>30||i.Depth>30||i.Height>8))
 			throw new IOException("專案含有無效的物件。");
-		foreach (var item in data.Items) item.Properties?.Validate();
+		foreach (var item in data.Items)
+		{
+			// Older rooms may still reference the retired, hard-coded catalog sample.
+			if (item.Kind == "catalogsofa") item.Kind = "sofa";
+			item.Properties?.Validate();
+		}
 		var folder=Path.GetDirectoryName(path)!;
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
 		foreach (var item in data.Items) FurnitureProperties.RestoreMissing(item);

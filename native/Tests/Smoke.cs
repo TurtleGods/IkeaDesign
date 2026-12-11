@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Text.Json.Nodes;
 
 public partial class Smoke : Node
 {
@@ -104,15 +105,26 @@ public partial class Smoke : Node
             if(reopened.Items.Count!=12||reopened.Room.Openings.Count!=2||
                 Math.Abs(reopened.Items.First(x=>x.Id==ceiling.Id).Y-reopened.Room.Height)>.001f||
                 !System.IO.File.Exists(reopened.Items.First(x=>x.Id==photoId).AssetPath))throw new Exception("Project reload failed.");
-            Invoke(editor,"AddItem","catalogsofa","Catalog sofa 204 cm");
-            var catalogSofa = reopened.Items.Last();
-            if(catalogSofa.Kind!="catalogsofa" || Math.Abs(catalogSofa.Width-2.04f)>.001f ||
-                Math.Abs(catalogSofa.Depth-.89f)>.001f || Math.Abs(catalogSofa.Height-.78f)>.001f ||
-                itemNodes[catalogSofa.Id].GetChild<Node3D>(0).GetChildCount()<12)
-                throw new Exception("Catalog sofa creation failed.");
+            Invoke(editor,"AddItem","sofa","Sofa");
+            var sofa = reopened.Items.Last();
+            if(sofa.Kind!="sofa" || Math.Abs(sofa.Width-2f)>.001f ||
+                Math.Abs(sofa.Depth-.9f)>.001f || Math.Abs(sofa.Height-.78f)>.001f ||
+                itemNodes[sofa.Id].GetChildren().OfType<MeshInstance3D>().Count()<6)
+                throw new Exception("Sofa creation failed.");
             Invoke(editor,"SaveProject",savePath);
+            // Existing rooms using the retired sample keep their dimensions and placement.
+            var legacy = JsonNode.Parse(System.IO.File.ReadAllText(savePath))!;
+            legacy["Items"]!.AsArray().Last()!["Kind"] = "catalogsofa";
+            System.IO.File.WriteAllText(savePath,legacy.ToJsonString());
             Invoke(editor,"LoadProject",savePath);
-            if(GetProject(editor).Items.Last().Kind!="catalogsofa")throw new Exception("Catalog sofa reload failed.");
+            var migrated = GetProject(editor).Items.Last();
+            if(migrated.Kind!="sofa" || migrated.Width!=sofa.Width || migrated.Depth!=sofa.Depth ||
+                migrated.Height!=sofa.Height || migrated.X!=sofa.X || migrated.Z!=sofa.Z)
+                throw new Exception("Retired sofa migration changed its dimensions or placement.");
+            Invoke(editor,"ShowObjects");
+            var left=(Control)typeof(Main).GetField("_left",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
+            if(left.FindChildren("*","Button",true,false).OfType<Button>().Any(button=>button.Text.Contains("204 cm")))
+                throw new Exception("The retired sofa is still available in the object catalog.");
             Invoke(editor,"SelectItem",photoId);
             var glbPath=Path.Combine(folder,"photo-object.glb");
             Invoke(editor,"ExportItem",photoId,glbPath);
@@ -142,12 +154,12 @@ public partial class Smoke : Node
             if(GetProject(editor).Items.Count!=beforeLibraryImport+1||GetProject(editor).Items.Last().Name!=GetProject(editor).Items.First(x=>x.Id==photoId).Name||
                 Math.Abs(GetProject(editor).Items.Last().Width-importedModel.Width)>.01f)
                 throw new Exception("Saved library model was not available for reuse.");
-            var catalogGlb=ProjectSettings.GlobalizePath("res://Assets/catalog-sofa-204.glb");
-            Invoke(editor,"ImportAsset",catalogGlb,"model");
-            var catalogModel=GetProject(editor).Items.Last();
-            if(Math.Abs(catalogModel.Width-2.04f)>.02f||Math.Abs(catalogModel.Height-.78f)>.02f||Math.Abs(catalogModel.Depth-.89f)>.02f)
+            var fixtureGlb=ProjectSettings.GlobalizePath("res://../model-packs/starter/models/micke-white-80354276-approx.glb");
+            Invoke(editor,"ImportAsset",fixtureGlb,"model");
+            var fixtureModel=GetProject(editor).Items.Last();
+            if(Math.Abs(fixtureModel.Width-1.05f)>.02f||Math.Abs(fixtureModel.Height-.75f)>.02f||Math.Abs(fixtureModel.Depth-.5f)>.02f)
                 throw new Exception("Imported GLB did not preserve its catalog dimensions.");
-            GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export and model library, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, catalog sofa.");
+            GD.Print("Homeform smoke passed: concave photo extrusion, reusable GLB export and model library, wall openings, floor/ceiling areas, kitchen modules, save, reopen, asset copy, default light, retired sofa migration.");
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();

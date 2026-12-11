@@ -105,6 +105,7 @@ public partial class Main
 
     private void Undo()
     {
+        if(_placementItem!=null) { CancelItemPlacement(); return; }
         if(_undoSteps.Count==0)
         {
             _status.Text="沒有可復原的動作";

@@ -64,6 +64,8 @@ public partial class ProductPageImport : Node
     public override void _Process(double delta)
     {
         if (_project == null || _editor == null) return;
+        if(typeof(Main).GetField("_placementItem",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(_editor)!=null)
+            PlacementTestInput.Confirm(_editor);
         if (_project.Items.Count == 5 && _project.Items[^1].Kind == "photo" && _server?.IsCompletedSuccessfully == true &&
             Math.Abs(_project.Items[^1].Width - 2.27965f) < .01f &&
             Math.Abs(_project.Items[^1].Height - .828675f) < .01f &&

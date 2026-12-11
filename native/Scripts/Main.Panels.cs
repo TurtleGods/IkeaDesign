@@ -26,7 +26,6 @@ public partial class Main
 		"doorway" => ("門洞", "door"),
 		"slidingdoor" => ("拉門", "sliding"),
 		"windowwall" => ("窗牆", "window"),
-		"catalogsofa" => ("型錄沙發", "sofa"),
 		"sofa" => ("沙發", "sofa"),
 		"table" => ("桌子", "table"),
 		"chair" => ("椅子", "chair"),
@@ -141,7 +140,7 @@ public partial class Main
 		var groups = new (string Title, (string Kind, string Tile, string Name)[] Pieces)[]
 		{
 			("結構", new[] { ("floorzone", "地板區域", "地板區域"), ("ceilingpanel", "天花板", "天花板"), ("wall", "牆", "牆段"), ("doorway", "門", "門洞"), ("windowwall", "窗", "窗牆") }),
-			("家具", new[] { ("catalogsofa", "沙發 204 cm", "型錄沙發 204 cm"), ("sofa", "沙發", "沙發"), ("table", "桌子", "桌子"), ("chair", "椅子", "椅子"), ("bed", "床", "床"), ("shelf", "層架", "層架") }),
+			("家具", new[] { ("sofa", "沙發", "沙發"), ("table", "桌子", "桌子"), ("chair", "椅子", "椅子"), ("bed", "床", "床"), ("shelf", "層架", "層架") }),
 			("廚房", new[] { ("cabinet", "廚櫃", "廚櫃"), ("sink", "水槽", "水槽"), ("cooktop", "爐台", "爐台"), ("fridge", "冰箱", "冰箱") }),
 			("燈光", new[] { ("light", "吸頂燈", "吸頂燈") }),
 			("人物", new[] { ("person", "人物", "人物 170 cm") })
@@ -157,7 +156,7 @@ public partial class Main
 			{
 				var current = piece;
 				bool person = current.Kind == "person";
-				var tile = Action(current.Tile, person ? () => BeginPlacePerson() : () => AddItem(current.Kind, current.Name), "TileButton", null, person);
+				var tile = Action(current.Tile, person ? () => BeginPlacePerson() : () => BeginItemPlacement(CreateBuiltinItem(current.Kind, current.Name)), "TileButton", null, person);
 				tile.Icon = Icon(KindInfo(current.Kind).Icon, 22);
 				tile.IconAlignment = HorizontalAlignment.Center;
 				tile.VerticalIconAlignment = VerticalAlignment.Top;
@@ -180,7 +179,7 @@ public partial class Main
 		foreach (var path in savedModels)
 		{
 			var modelPath = path;
-			var saved = Wide(Action(LibraryDisplayName(path), () => ImportLibraryModel(modelPath), "RowButton", "bookmark"));
+			var saved = Wide(Action(LibraryDisplayName(path), () => BeginLibraryPlacement(modelPath), "RowButton", "bookmark"));
 			saved.Alignment = HorizontalAlignment.Left;
 			saved.TooltipText = "把 " + LibraryDisplayName(path) + " 加入這個專案";
 			_left.AddChild(saved);

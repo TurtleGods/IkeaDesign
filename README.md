@@ -20,7 +20,6 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Opening older projects restores missing furniture properties from their GLB assets, including rug walkability, while retaining saved positions and dimensions.
 - Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
 - Save a selected object to **My model library** and add it to later projects with one click. Imported GLB models start at their actual geometry dimensions.
-- Add a 204 cm sofa model from the catalog.
 - Switch between a perspective view and a top down floor plan.
 - Place a 170 cm person and walk through the plan using keyboard controls or a floor click. Sliding doors block movement until opened.
 - Undo recent edits with the Undo button or Ctrl+Z.
@@ -102,7 +101,7 @@ The macOS ZIP contains both Intel and Apple Silicon .NET runtime files. The loca
 
 The interface is in Traditional Chinese.
 
-- Left click a piece to select it, then drag it across the floor.
+- Choose an object from the catalog or model library, move its translucent preview into the room, then left-click to place it. Right-click or press Esc to cancel. Existing objects can still be selected and dragged across the floor.
 - Right drag in the 3D viewport to orbit.
 - Scroll to zoom.
 - Choose **新增 → 空白房間** for an empty rectangular room or **新增 → B9 範例平面圖** to reset the sample plan.

@@ -42,13 +42,15 @@ public partial class Main
     {
         _walkButton.Text=_walkMode ? "結束漫遊" : "漫遊";
         UpdateViewButtons();
-        _navigationHint.Text=_placingPerson ? "點一下空的地板放置 170 cm 人物 · Esc 取消"
+        _navigationHint.Text=_placementItem!=null ? "移動滑鼠預覽位置 · 左鍵放置 · 右鍵／Esc 取消"
+            : _placingPerson ? "點一下空的地板放置 170 cm 人物 · Esc 取消"
             : _walkMode ? "WASD／方向鍵行走 · X 坐下／起身 · 點地板移動 · 右鍵拖曳轉動視角 · Esc 結束"
             : "左鍵拖曳物件 · 中鍵拖曳平移 · 右鍵拖曳環繞 · 滾輪縮放";
     }
 
     private void ResetNavigation()
     {
+        CancelItemPlacement();
         _walkMode=false;
         _placingPerson=false;
         _walkAfterPlacement=false;
@@ -68,9 +70,8 @@ public partial class Main
     private void BeginPlacePerson(bool enterAfterPlacement=false)
     {
         if(_walkMode) ExitWalk();
-        _placingPerson=true;
-        _walkAfterPlacement=enterAfterPlacement;
         SetView(true);
+        BeginItemPlacement(new ItemData { Kind="person",Name="人物 170 cm",Width=.56f,Depth=.32f,Height=1.70f,Color="#161c24" },enterAfterPlacement);
         UpdateNavigationHint();
     }
 
@@ -85,6 +86,7 @@ public partial class Main
 
     private void EnterWalk(ItemData person)
     {
+        CancelItemPlacement();
         if(!string.IsNullOrEmpty(person.SeatId)) { StandUp(person,false); RebuildItems(); }
         InvalidateWalkNavigation();
         if(!Navigation(person.Height,Math.Max(.12f,person.Width*.4f)).CanStand(new Vector2(person.X,person.Z)))
@@ -234,6 +236,7 @@ public partial class Main
 
     private void PlacePersonAt(Vector2 screen,bool enterAfterPlacement)
     {
+        if(_placementItem?.Kind=="person") { ConfirmItemPlacement(screen); return; }
         if(!CanPlacePersonAt(screen) || !FloorPoint(screen,out var position))
         { _status.Text="請為人物選擇空的地板位置。";return; }
         var person=new ItemData { Kind="person",Name="人物 170 cm",X=position.X,Z=position.Z,Width=.56f,Depth=.32f,Height=1.70f,Color="#161c24" };
