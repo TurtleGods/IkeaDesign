@@ -8,6 +8,11 @@ using Homeform;
 
 public partial class Main : Control
 {
+	private static readonly HashSet<string> SupportedItemKinds = new(StringComparer.Ordinal)
+	{
+		"box", "person", "floorzone", "ceilingpanel", "sofa", "table", "cabinet", "sink", "cooktop",
+		"fridge", "bed", "chair", "shelf", "light", "wall", "column", "doorway", "slidingdoor", "windowwall", "model"
+	};
 	private HomeProject _project = B9FloorPlan.Create();
 	private string? _projectPath;
 	private string? _selectedId;
@@ -24,11 +29,6 @@ public partial class Main : Control
 	private Camera3D _camera = null!;
 	private FileDialog _fileDialog = null!;
 	private string? _pendingExportId;
-	private HttpRequest _imageRequest = null!;
-	private LineEdit? _imageUrlInput;
-	private Uri? _pendingImageUrl;
-	private bool _downloadingProductImage;
-	private ProductDimensions? _pendingProductDimensions;
 	private bool _topView = true;
 	private bool _roomLightsEnabled;
 	private bool _dragging;
@@ -45,7 +45,6 @@ public partial class Main : Control
 
 	public override void _Ready()
 	{
-		LoadAiCliPath();
 		BuildUi();
 		BuildWorld();
 		RebuildRoom();
@@ -335,7 +334,6 @@ public partial class Main : Control
 			case "doorway": BuildOpeningWall(root,item,false); break;
 			case "slidingdoor": BuildOpeningWall(root,item,false); break;
 			case "windowwall": BuildOpeningWall(root,item,true); break;
-			case "photo": BuildPhoto(root,item); break;
 			case "model": BuildModel(root,item); AddFixtureLight(root,item); break;
 			default: Box(root,new Vector3(w,h,d),new Vector3(0,h/2,0),item.Color); break;
 		}
@@ -433,131 +431,6 @@ public partial class Main : Control
 		Box(root,new Vector3(width,.018f,item.Depth),new Vector3(0,.009f,0),frameColor);
 		if(!plan) Box(root,new Vector3(width,.025f,item.Depth),new Vector3(0,height-.0125f,0),frameColor);
 	}
-
-	private void BuildPhoto(Node3D root, ItemData item)
-	{
-		if (!System.IO.File.Exists(item.AssetPath)) { Box(root,new Vector3(item.Width,item.Height,Math.Max(item.Depth,.04f)),new Vector3(0,item.Height/2,0),"#deded8"); return; }
-		var image = Image.LoadFromFile(item.AssetPath);
-		if (image == null || image.IsEmpty()) { Box(root,new Vector3(item.Width,item.Height,Math.Max(item.Depth,.04f)),new Vector3(0,item.Height/2,0),"#deded8"); return; }
-		var texture = ImageTexture.CreateFromImage(image);
-		if (TryPhotoOutline(image,out var outline,out var triangles))
-		{
-			var bounds=PhotoOutlineBounds(outline);
-			var front = new SurfaceTool();
-			front.Begin(Mesh.PrimitiveType.Triangles);
-			front.SetMaterial(new StandardMaterial3D { AlbedoTexture=texture,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,CullMode=BaseMaterial3D.CullModeEnum.Disabled });
-			foreach(int index in triangles)
-			{
-				var point=outline[index];
-				front.SetUV(new Vector2(point.X/image.GetWidth(),point.Y/image.GetHeight()));
-				front.AddVertex(PhotoVertex(point,item,bounds,item.Depth/2));
-			}
-			root.AddChild(new MeshInstance3D { Mesh=front.Commit() });
-			var back=new SurfaceTool();
-			back.Begin(Mesh.PrimitiveType.Triangles);
-			back.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#b9bcb5"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
-			for(int i=0;i<triangles.Length;i+=3)
-			foreach(int index in new[]{triangles[i+2],triangles[i+1],triangles[i]})
-				back.AddVertex(PhotoVertex(outline[index],item,bounds,-item.Depth/2));
-			back.GenerateNormals();
-			root.AddChild(new MeshInstance3D { Mesh=back.Commit() });
-			var sides = new SurfaceTool();
-			sides.Begin(Mesh.PrimitiveType.Triangles);
-			sides.SetMaterial(new StandardMaterial3D { AlbedoColor=new Color("#c7c9c3"),CullMode=BaseMaterial3D.CullModeEnum.Disabled });
-			for(int i=0;i<outline.Length;i++)
-			{
-				var a=PhotoVertex(outline[i],item,bounds,item.Depth/2);
-				var b=PhotoVertex(outline[(i+1)%outline.Length],item,bounds,item.Depth/2);
-				var c=new Vector3(a.X,a.Y,-item.Depth/2);var d=new Vector3(b.X,b.Y,-item.Depth/2);
-				foreach(var vertex in new[]{a,c,b,b,c,d,c,a,d,d,a,b})sides.AddVertex(vertex);
-			}
-			sides.GenerateNormals();
-			root.AddChild(new MeshInstance3D { Mesh=sides.Commit() });
-		}
-		else
-		{
-			Box(root,new Vector3(item.Width,item.Height,Math.Max(item.Depth,.04f)),new Vector3(0,item.Height/2,0),"#deded8");
-			var face = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(item.Width,item.Height) }, Position = new Vector3(0,item.Height/2,Math.Max(item.Depth,.04f)/2+.002f) };
-			face.MaterialOverride = new StandardMaterial3D { AlbedoTexture=texture,ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,CullMode=BaseMaterial3D.CullModeEnum.Disabled };
-			root.AddChild(face);
-		}
-	}
-
-	private static Rect2 PhotoOutlineBounds(Vector2[] outline)
-	{
-		float minX=outline.Min(p=>p.X),maxX=outline.Max(p=>p.X);
-		float minY=outline.Min(p=>p.Y),maxY=outline.Max(p=>p.Y);
-		return new Rect2(minX,minY,maxX-minX,maxY-minY);
-	}
-
-	private static Vector3 PhotoVertex(Vector2 point, ItemData item, Rect2 bounds, float z)
-		=> new(((point.X-bounds.Position.X)/Math.Max(1,bounds.Size.X)-.5f)*item.Width,
-			(bounds.End.Y-point.Y)/Math.Max(1,bounds.Size.Y)*item.Height,z);
-
-	private static bool TryPhotoOutline(Image image,out Vector2[] outline,out int[] triangles)
-	{
-		outline=Array.Empty<Vector2>();triangles=Array.Empty<int>();
-		int width=image.GetWidth(),height=image.GetHeight();
-		if(width<4||height<4)return false;
-		var corners=new[]{image.GetPixel(0,0),image.GetPixel(width-1,0),image.GetPixel(0,height-1),image.GetPixel(width-1,height-1)};
-		var background=new Color(corners.Average(c=>c.R),corners.Average(c=>c.G),corners.Average(c=>c.B));
-		bool transparent=corners.Any(c=>c.A<.8f);
-		float cornerSpread=corners.Max(c=>ColorDistance(c,background));
-		if(!transparent&&cornerSpread>.14f)return false;
-		int maskWidth=Math.Min(width,256),maskHeight=Math.Max(1,(int)Math.Round((double)height*maskWidth/width));
-		if(maskHeight>256){maskHeight=256;maskWidth=Math.Max(1,(int)Math.Round((double)width*maskHeight/height));}
-		using var sample=(Image)image.Duplicate();
-		if(maskWidth!=width||maskHeight!=height)sample.Resize(maskWidth,maskHeight,Image.Interpolation.Bilinear);
-		using var maskImage=Image.CreateEmpty(maskWidth,maskHeight,false,Image.Format.Rgba8);
-		int foreground=0,coloredForeground=0;
-		float backgroundChroma=ColorChroma(background);
-		for(int y=0;y<maskHeight;y++)for(int x=0;x<maskWidth;x++)
-		{
-			var pixel=sample.GetPixel(x,y);
-			if(transparent ? pixel.A>.45f : ColorDistance(pixel,background)>.16f)
-			{
-				foreground++;
-				if(Mathf.Abs(ColorChroma(pixel)-backgroundChroma)>.04f)coloredForeground++;
-			}
-		}
-		bool useColor=!transparent&&coloredForeground>=Math.Max(12,foreground*.25f);
-		int selected=0;
-		for(int y=0;y<maskHeight;y++)for(int x=0;x<maskWidth;x++)
-		{
-			var pixel=sample.GetPixel(x,y);
-			bool isForeground=transparent?pixel.A>.45f:ColorDistance(pixel,background)>.16f&&
-				(!useColor||Mathf.Abs(ColorChroma(pixel)-backgroundChroma)>.04f);
-			if(isForeground){maskImage.SetPixel(x,y,Colors.White);selected++;}
-		}
-		if(selected<12||selected>maskWidth*maskHeight*.93f)return false;
-		using var bitmap=new Bitmap();
-		bitmap.CreateFromImageAlpha(maskImage,.45f);
-		var polygons=bitmap.OpaqueToPolygons(new Rect2I(0,0,maskWidth,maskHeight),1.1f);
-		Vector2[]? largest=null;float largestArea=0;
-		foreach(var polygon in polygons)
-		{
-			float area=Mathf.Abs(PolygonArea(polygon));
-			if(polygon.Length>=3&&area>largestArea){largest=polygon;largestArea=area;}
-		}
-		if(largest==null)return false;
-		triangles=Geometry2D.TriangulatePolygon(largest);
-		if(triangles.Length<3)return false;
-		outline=largest.Select(p=>new Vector2(p.X*width/maskWidth,p.Y*height/maskHeight)).ToArray();
-		return true;
-	}
-
-	private static float PolygonArea(Vector2[] points)
-	{
-		float twiceArea=0;
-		for(int i=0;i<points.Length;i++)twiceArea+=points[i].X*points[(i+1)%points.Length].Y-points[(i+1)%points.Length].X*points[i].Y;
-		return twiceArea/2;
-	}
-
-	private static float ColorDistance(Color a,Color b)
-		=> Mathf.Sqrt(Mathf.Pow(a.R-b.R,2)+Mathf.Pow(a.G-b.G,2)+Mathf.Pow(a.B-b.B,2));
-
-	private static float ColorChroma(Color color)
-		=> Mathf.Max(color.R,Mathf.Max(color.G,color.B))-Mathf.Min(color.R,Mathf.Min(color.G,color.B));
 
 	private void BuildModel(Node3D root, ItemData item)
 	{
@@ -830,8 +703,8 @@ public partial class Main : Control
 	{
 		_pendingImport=purpose;
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
-		_fileDialog.Filters=purpose switch {"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"photo"=>new[]{"*.png,*.jpg,*.jpeg,*.webp ; 圖片"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},"ai-cli"=>new[]{"*.exe,*.dll,* ; Modelado CLI"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
-		_fileDialog.Title=purpose switch {"model-pack"=>"安裝物件套件 ZIP","photo"=>"匯入商品照片","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","ai-cli"=>"選擇 Modelado CLI 執行檔或 DLL","project-open"=>"開啟專案",_=>"儲存專案"};
+		_fileDialog.Filters=purpose switch {"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
+		_fileDialog.Title=purpose switch {"model-pack"=>"安裝物件套件 ZIP","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","project-open"=>"開啟專案",_=>"儲存專案"};
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -841,10 +714,8 @@ public partial class Main : Control
 		{
 			switch(_pendingImport)
 			{
-				case "photo": BeginItemPlacement(PrepareAsset(path,"photo"));break;
 				case "model": BeginItemPlacement(PrepareAsset(path,"model"));break;
 				case "model-pack": _ = PreviewModelPack(path);break;
-				case "ai-cli": ChooseAiCli(path);break;
 				case "model-export": if(_pendingExportId!=null)ExportItem(_pendingExportId,path);_pendingExportId=null;break;
 				case "project-open": LoadProject(path);break;
 				case "project-save": SaveProject(path);break;
@@ -936,22 +807,12 @@ public partial class Main : Control
 
 	private ItemData PrepareAsset(string path,string kind)
 	{
+		if(kind!="model" || !Path.GetExtension(path).Equals(".glb",StringComparison.OrdinalIgnoreCase))
+			throw new IOException("僅支援匯入 GLB 模型。");
 		if(!System.IO.File.Exists(path))throw new IOException("檔案不存在。");
-		var item=new ItemData { Kind=kind,Name=Path.GetFileNameWithoutExtension(path),AssetPath=path,Width=1.2f,Depth=kind=="photo"?.12f:1.2f,Height=1.2f };
+		var item=new ItemData { Kind=kind,Name=Path.GetFileNameWithoutExtension(path),AssetPath=path,Width=1.2f,Depth=1.2f,Height=1.2f };
 		if(kind=="model") item.ColorTemperatureKelvin=LightTemperature.DefaultKelvin;
-		if(kind=="photo")
-		{
-			var image=Image.LoadFromFile(path);
-			if(image==null||image.IsEmpty())throw new IOException("無法讀取圖片。");
-			float aspect=image.GetHeight()/Math.Max(1f,image.GetWidth());
-			if(TryPhotoOutline(image,out var outline,out _))
-			{
-				var bounds=PhotoOutlineBounds(outline);
-				aspect=bounds.Size.Y/Math.Max(1f,bounds.Size.X);
-			}
-			item.Height=Mathf.Clamp(item.Width*aspect,.3f,2.5f);
-		}
-		else if(kind=="model")
+		if(kind=="model")
 		{
 			var document=new GltfDocument();var state=new GltfState();
 			if(document.AppendFromFile(path,state)!=Error.Ok)throw new IOException("無法讀取 GLB 模型。");
@@ -970,70 +831,6 @@ public partial class Main : Control
 		ApplyFurnitureDefaults(item);
 		PlaceFloorCovering(item);
 		return item;
-	}
-
-	private void ImportImageUrl()
-	{
-		if(_pendingImageUrl!=null){_status.Text="已有圖片正在下載。";return;}
-		var input = _imageUrlInput?.Text.Trim();
-		if (!Uri.TryCreate(input,UriKind.Absolute,out var uri) || (uri.Scheme!="https"&&uri.Scheme!="http"))
-		{ _status.Text="請輸入 http(s) 開頭的商品頁面或圖片網址。";return; }
-		var error = _imageRequest.Request(uri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,text/html;q=0.9,*/*;q=0.8"});
-		if(error!=Error.Ok){_status.Text="無法開始下載圖片。";return;}
-		_pendingImageUrl=uri;
-		_downloadingProductImage=false;
-		_pendingProductDimensions=null;
-		_status.Text="正在下載圖片…";
-	}
-
-	private void DownloadProductImage(Uri imageUri)
-	{
-		var error=_imageRequest.Request(imageUri.ToString(),new[]{"User-Agent: Mozilla/5.0 (compatible; HomeformStudio/0.1)","Accept: image/webp,image/png,image/jpeg,*/*;q=0.5"});
-		if(error==Error.Ok)return;
-		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
-		_status.Text="無法開始下載商品圖片。";
-	}
-
-	private void OnImageDownload(long result,long responseCode,string[] headers,byte[] body)
-	{
-		var source=_pendingImageUrl;
-		if(result!=(long)HttpRequest.Result.Success || responseCode<200 || responseCode>=300 || body.Length==0)
-		{ _pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;_status.Text="圖片下載失敗，請改用圖片的直接網址。";return; }
-		var image=new Image();
-		Error error=Error.FileUnrecognized;
-		if(body.Length>=8&&body[0]==137&&body[1]==80&&body[2]==78&&body[3]==71)error=image.LoadPngFromBuffer(body);
-		else if(body.Length>=3&&body[0]==255&&body[1]==216&&body[2]==255)error=image.LoadJpgFromBuffer(body);
-		else if(body.Length>=12&&body[0]==82&&body[1]==73&&body[2]==70&&body[3]==70&&body[8]==87&&body[9]==69&&body[10]==66&&body[11]==80)error=image.LoadWebpFromBuffer(body);
-		if(error!=Error.Ok||image.IsEmpty())
-		{
-			if(!_downloadingProductImage&&source!=null&&ProductImagePage.TryFindImageUrl(source,body,out var imageUri))
-			{
-				_pendingProductDimensions=ProductImagePage.TryFindDimensions(body,out var dimensions)?dimensions:null;
-				_downloadingProductImage=true;
-				_status.Text="已找到商品圖片，下載中…";
-				Callable.From(()=>DownloadProductImage(imageUri)).CallDeferred();
-				return;
-			}
-			_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
-			_status.Text="找不到支援的商品圖片，請改用 PNG、JPEG 或 WebP 的直接網址。";
-			return;
-		}
-		var productDimensions=_pendingProductDimensions;
-		_pendingImageUrl=null;_downloadingProductImage=false;_pendingProductDimensions=null;
-		var directory=ProjectSettings.GlobalizePath("user://imports");
-		if(DirAccess.MakeDirRecursiveAbsolute(directory)!=Error.Ok){_status.Text="無法建立圖片快取。";return;}
-		var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+".png");
-		if(image.SavePng(path)!=Error.Ok){_status.Text="無法儲存下載的圖片。";return;}
-		var imported=PrepareAsset(path,"photo");
-		if(productDimensions is { } productSize)
-		{
-			imported.Width=Mathf.Clamp(productSize.Width,.1f,20f);
-			imported.Height=Mathf.Clamp(productSize.Height,.02f,8f);
-			imported.Depth=Mathf.Clamp(productSize.Depth,.04f,20f);
-		}
-		var name=source==null?"匯入的圖片":Path.GetFileNameWithoutExtension(source.AbsolutePath);
-		imported.Name=string.IsNullOrWhiteSpace(name)?"匯入的圖片":Uri.UnescapeDataString(name);
-		BeginItemPlacement(imported);
 	}
 
 	private bool HandleSaveKey(InputEvent input)
@@ -1085,6 +882,8 @@ public partial class Main : Control
 			if (item.Kind == "catalogsofa") item.Kind = "sofa";
 			item.Properties?.Validate();
 		}
+		if(data.Items.Any(item=>!SupportedItemKinds.Contains(item.Kind)))
+			throw new IOException("專案含有不支援的物件類型，無法開啟。請使用 GLB 模型。");
 		var folder=Path.GetDirectoryName(path)!;
 		foreach(var item in data.Items)if(!string.IsNullOrWhiteSpace(item.AssetPath)&&!Path.IsPathRooted(item.AssetPath))item.AssetPath=Path.GetFullPath(Path.Combine(folder,item.AssetPath));
 		foreach (var item in data.Items) FurnitureProperties.RestoreMissing(item);

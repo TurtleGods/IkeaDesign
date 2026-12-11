@@ -37,7 +37,6 @@ public partial class Main
 		"shelf" => ("層架", "shelf"),
 		"light" => ("吸頂燈", "light"),
 		"person" => ("人物", "person"),
-		"photo" => ("照片物件", "photo"),
 		"model" => ("3D 模型", "cube"),
 		_ => ("物件", "cube")
 	};
@@ -247,47 +246,16 @@ public partial class Main
 	private void ShowImport()
 	{
 		SetLeftSection("import");
-		Section(_left, "匯入自己的物件", "把商品照片、網頁與 3D 檔案變成可以擺放的物件。");
+		Section(_left, "匯入自己的物件", "匯入 GLB 模型，或安裝整包家具模型。");
 		var pack = Card(_left, true);
 		Heading(pack,"folder","物件套件");
 		pack.AddChild(Note("安裝 Homeform 模型包 ZIP，一次加入整包家具與正確尺寸，之後可在「物件」分頁選用。"));
 		pack.AddChild(Wide(Action("安裝物件套件 ZIP…",() => OpenDialog("model-pack"),"PrimaryButton")));
 
-		var photo = Card(_left, true);
-		Heading(photo, "photo", "商品照片");
-		photo.AddChild(Note("背景乾淨或透明的照片會變成有厚度的輪廓；其他照片則變成貼圖的尺寸替代物。"));
-		photo.AddChild(Wide(Action("選擇照片…", () => OpenDialog("photo"), "PrimaryButton")));
-
-		var web = Card(_left, true);
-		Heading(web, "link", "商品頁面或圖片網址");
-		_imageUrlInput = new LineEdit { PlaceholderText = "https://…/product", ClearButtonEnabled = true, CustomMinimumSize = new Vector2(0, 32) };
-		_imageUrlInput.TextSubmitted += _ => { BreakUndoMerge(); ImportImageUrl(); };
-		web.AddChild(_imageUrlInput);
-		web.AddChild(Wide(Action("從網址匯入", ImportImageUrl)));
-		web.AddChild(Note("貼上商品頁面，或 PNG、JPEG、WebP 的直接網址。頁面上列出的尺寸會成為初始大小。"));
-
 		var model = Card(_left, true);
 		Heading(model, "cube", "3D 模型");
 		model.AddChild(Note("載入 GLB 檔案中真實的幾何與貼圖。"));
 		model.AddChild(Wide(Action("選擇 GLB 檔案…", () => OpenDialog("model"))));
-
-		var ai = Card(_left, true);
-		Heading(ai, "sparkle", "本機 AI 3D 重建");
-		var generator = Card(ai);
-		var state = Text(_aiCliPath == null ? "尚未選擇產生器" : Path.GetFileName(_aiCliPath), 12, true, _aiCliPath == null ? Ink2 : Accent);
-		state.AutowrapMode = TextServer.AutowrapMode.Off;
-		state.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-		state.TooltipText = _aiCliPath ?? "";
-		state.MouseFilter = MouseFilterEnum.Pass;
-		generator.AddChild(state);
-		ai.AddChild(Note("匯入照片並選取後，可在屬性面板產生完整的 GLB 模型。Windows 會在合適的 GPU 上使用 DirectML，Mac 使用 CPU。"));
-		var buttons = Row(ai, 6);
-		buttons.AddChild(Wide(Action("選擇 CLI…", () => OpenDialog("ai-cli"))));
-		var get = Wide(Action("取得 Modelado", () => OS.ShellOpen("https://github.com/alegauss/modelado"), "GhostButton"));
-		get.TooltipText = "開啟 Modelado CLI 專案頁面";
-		buttons.AddChild(get);
-
-		_left.AddChild(Note("單張照片無法呈現被遮住的表面或精確尺寸，用於精確作業前請先檢查結果。"));
 	}
 
 	private void ShowInspector()
@@ -433,19 +401,13 @@ public partial class Main
 			shadows.Toggled += value => UpdateItem(item, i => i.CastShadows = value);
 			_right.AddChild(shadows);
 		}
-		else if (item.Kind != "photo")
+		else
 		{
 			Section(_right, "外觀");
 			ColorField(_right, "表面顏色", item.Color, c => UpdateItem(item, i => i.Color = c));
 		}
 
 		Section(_right, "動作");
-		if (item.Kind == "photo")
-		{
-			var generate = Wide(Action("用本機 AI 產生完整 3D", () => ConfirmAiGeneration(item.Id), "Button", "sparkle"));
-			generate.TooltipText = "需要選用的 Modelado CLI。產生的 GLB 會保留這個物件的尺寸與位置。";
-			_right.AddChild(generate);
-		}
 		var reuse = Row(_right, 6);
 		var library = Wide(Action("存入模型庫", () => SaveSelectedToLibrary(item.Id), "Button", "bookmark"));
 		library.TooltipText = "把這個物件存到我的模型庫，供其他專案使用";

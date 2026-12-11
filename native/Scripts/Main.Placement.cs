@@ -125,7 +125,7 @@ public partial class Main
 
     private bool HandlePlacementInput(InputEvent input)
     {
-        if(_placementItem==null || _fileDialog.Visible || _packDialog?.Visible==true || _aiConfirmation.Visible) return false;
+        if(_placementItem==null || _fileDialog.Visible || _packDialog?.Visible==true) return false;
         if(input is InputEventKey key && key.Pressed && !key.Echo)
         {
             var code=key.PhysicalKeycode!=Key.None ? key.PhysicalKeycode : key.Keycode;

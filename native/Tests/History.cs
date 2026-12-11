@@ -83,13 +83,10 @@ public partial class History : Node
             sofa=Project().Items.Single();
             if(new Vector2(sofa.X,sofa.Z).DistanceTo(initialPosition)>.001f) throw new Exception("Drag undo did not restore the starting position.");
 
-            var image=Image.CreateEmpty(16,16,false,Image.Format.Rgba8);
-            image.Fill(Colors.White);
-            var imagePath=ProjectSettings.GlobalizePath("res://../.tools/history-photo.png");
-            image.SavePng(imagePath);
-            Invoke(editor,"ImportAsset",imagePath,"photo");
+            var modelPath=ProjectSettings.GlobalizePath("res://../model-packs/starter/models/micke-white-80354276-approx.glb");
+            Invoke(editor,"ImportAsset",modelPath,"model");
             Undo();
-            if(Project().Items.Count!=1 || Project().Items.Single().Kind!="sofa") throw new Exception("Photo-import undo failed.");
+            if(Project().Items.Count!=1 || Project().Items.Single().Kind!="sofa") throw new Exception("GLB-import undo failed.");
 
             Invoke(editor,"BeginPlacePerson",false);
             var placement=Screen(new Vector3(-1,0,1));

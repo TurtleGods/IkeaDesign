@@ -11,25 +11,17 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Change floor, wall and ceiling colors. Show or hide the ceiling while editing.
 - Add and move sofas, tables, chairs, beds, kitchen cabinets, sinks, cooktops, refrigerators, shelves and independent wall segments. Door and window wall segments have dimension controlled openings. Edit measurements, position, rotation and finish.
 - Add ceiling lights. Edit brightness, range, color and optional shadows. Lighting is a rendering effect, not a physics simulation.
-- Import a local product photo. A clear or transparent background produces an extruded outline with front, back and side surfaces that preserves concave shapes; other photos become a textured 3D size proxy. Width and height measure the visible silhouette rather than the image's white margins. Both can be resized.
-- Paste a product page URL from IKEA or another site to import its Open Graph or Twitter image, or paste a direct PNG, JPEG or WebP URL. Product pages with structured width, height and depth set the starting object dimensions automatically. Sites that block automated requests or omit image metadata may require a direct image address and manual measurements.
-- Import a local `.glb` model with its real 3D geometry.
+- Import a local `.glb` model with its real 3D geometry. Importing photos, product-page URLs and AI generation are no longer supported. Saved rooms containing unsupported object types cannot be opened.
 - Organize placed objects into collapsible room groups, assigned from floor areas or manually in the inspector. Selecting an object in the scene reveals its room; search also matches room names.
 - Installed pack models appear in the normal furniture, kitchen and lighting categories. Repeated model IDs display only the latest installed semantic version; historical assets remain available for saved rooms.
 - New rugs default to 0.05 m elevation and retain their actual thickness. Thin rugs remain walkable at that elevation.
 - Opening older projects restores missing furniture properties from their GLB assets, including rug walkability, while retaining saved positions and dimensions.
-- Export any selected object as a reusable `.glb` model. Photo objects keep their image texture in the exported model.
+- Export any selected object as a reusable `.glb` model.
 - Save a selected object to **My model library** and add it to later projects with one click. Imported GLB models start at their actual geometry dimensions.
 - Switch between a perspective view and a top down floor plan.
 - Place a 170 cm person and walk through the plan using keyboard controls or a floor click. Sliding doors block movement until opened.
 - Undo recent edits with the Undo button or Ctrl+Z.
 - Save/open `.homeform.json` projects. Imported assets are copied beside the project file in an `_assets` folder so the project can move to another computer.
-
-## Optional local AI reconstruction
-
-The Windows and macOS CI packages include a self-contained copy of the third-party [Modelado CLI](https://github.com/alegauss/modelado). Select a photo object, then choose **Generate full 3D with local AI** in its details. Homeform imports the generated GLB in place, keeping the object's dimensions and position; undo restores the photo proxy. To use a different Modelado build or run from source, choose its executable or `.dll` on the **Import** tab. The regular home editor and photo proxy work without the AI generator or Godot installed.
-
-Modelado's `object` command uses TripoSR and downloads roughly 1.9 GB of model files on first use. Homeform asks before starting it. On Windows, Modelado can use a discrete DirectML GPU; its macOS CLI currently uses the CPU. The RX480 has not been tested here. The integration was developed against [Modelado revision `2c9445c`](https://github.com/alegauss/modelado/commit/2c9445c1027be1fe34244089f4c2719258113950). A single view still cannot prove the true shape of hidden surfaces, so inspect the result before using it for precise work.
 
 ## Manually built furniture pack
 
@@ -91,7 +83,7 @@ dotnet build native/Homeform.csproj
 
 ## Packaged builds
 
-The `release` directory may contain local builds; the CI artifacts are the current installable packages. The Windows executable needs `Homeform-Windows.pck`, `data_Homeform_windows_x86_64`, and `ai` beside it; keep those together when copying the app. A CI packaged build does **not** require the Godot editor or a separate .NET install. First use of the AI generator still downloads its model weights after confirmation.
+The `release` directory may contain local builds; the CI artifacts are the current installable packages. The Windows executable needs `Homeform-Windows.pck` and `data_Homeform_windows_x86_64` beside it; keep those together when copying the app. A CI packaged build does **not** require the Godot editor or a separate .NET install.
 
 For a downloadable Windows build, open the [Windows package workflow](.github/workflows/windows-package.yml), choose a successful run and download its `Homeform-Windows-x86_64` artifact. The workflow builds, launches and packages the app on a clean Windows runner. After exporting the Windows preset locally into `release`, run `./package-windows.ps1` to rebuild the ZIP without Godot's temporary export files.
 

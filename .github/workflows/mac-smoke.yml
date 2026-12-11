@@ -26,9 +26,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
       - name: Download Godot .NET editor
         shell: bash
         run: |
@@ -42,8 +39,6 @@ jobs:
           echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
       - name: Build C# project
         run: dotnet build native/Homeform.csproj
-      - name: Build local AI test helper
-        run: dotnet build tests/FakeAiGenerator/FakeAiGenerator.csproj
       - name: Import Godot project resources
         shell: bash
         run: |
@@ -52,12 +47,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in Smoke Interaction Navigation History B9FloorPlanPreview ProductPageImport AiIntegration ModelPacks ItemPlacement; do
+          for test in Smoke Interaction Navigation History B9FloorPlanPreview ModelPacks ItemPlacement; do
             echo "Running $test on $(uname -m)"
             limit=180
-            if [ "$test" = ProductPageImport ]; then
-              limit=1800
-            elif [ "$test" = AiIntegration ] || [ "$test" = ModelPacks ]; then
+            if [ "$test" = ModelPacks ]; then
               limit=3600
             fi
             status=0
@@ -81,36 +74,6 @@ jobs:
           unzip -j -q godot-templates.tpz \
             templates/macos.zip templates/icudt_godot.dat templates/version.txt \
             -d "$template_dir"
-      - name: Publish bundled AI generator
-        if: matrix.arch == 'Apple Silicon'
-        shell: bash
-        run: |
-          set -euo pipefail
-          revision=2c9445c1027be1fe34244089f4c2719258113950
-          git init .tools/modelado
-          git -C .tools/modelado remote add origin https://github.com/alegauss/modelado.git
-          git -C .tools/modelado fetch --depth 1 origin "$revision"
-          git -C .tools/modelado checkout --detach FETCH_HEAD
-          test "$(git -C .tools/modelado rev-parse HEAD)" = "$revision"
-          # The upstream x64-only PlatformTarget is for its Windows DirectML app.
-          # The CPU CLI assemblies must be AnyCPU for an Apple Silicon publish.
-          python3 - <<'PY'
-          from pathlib import Path
-          props = Path('.tools/modelado/Directory.Build.props')
-          source = props.read_text()
-          old = '<PlatformTarget>x64</PlatformTarget>'
-          assert source.count(old) == 1
-          props.write_text(source.replace(old, '<PlatformTarget>AnyCPU</PlatformTarget>'))
-          PY
-          for rid in osx-arm64 osx-x64; do
-            dotnet publish .tools/modelado/tools/Modelado.Cli/Modelado.Cli.csproj \
-              -c Release -r "$rid" --self-contained true \
-              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
-              -o ".tools/modelado-publish/$rid"
-            if [ "$rid" = osx-arm64 ]; then
-              ".tools/modelado-publish/$rid/modelado-cli" --help > /dev/null
-            fi
-          done
       - name: Export and launch macOS app
         shell: bash
         run: |
@@ -118,24 +81,6 @@ jobs:
           mkdir -p release mac-package
           "$GODOT" --headless --path native --export-release macOS "$PWD/release/Homeform-macOS.zip"
           unzip -q release/Homeform-macOS.zip -d mac-package
-          if [ "${{ matrix.arch }}" = 'Apple Silicon' ]; then
-            app_dir="$(find mac-package -maxdepth 1 -name '*.app' -type d -print -quit)"
-            test -n "$app_dir"
-            for rid in osx-arm64 osx-x64; do
-              mkdir -p "$app_dir/Contents/Resources/ai/$rid"
-              cp ".tools/modelado-publish/$rid/modelado-cli" "$app_dir/Contents/Resources/ai/$rid/modelado-cli"
-              cp .tools/modelado/LICENSE "$app_dir/Contents/Resources/ai/$rid/MODELADO-LICENSE.txt"
-              chmod +x "$app_dir/Contents/Resources/ai/$rid/modelado-cli"
-            done
-            "$app_dir/Contents/Resources/ai/osx-arm64/modelado-cli" --help > /dev/null
-            rm release/Homeform-macOS.zip
-            (cd mac-package && zip -qry "$GITHUB_WORKSPACE/release/Homeform-macOS.zip" .)
-            mkdir -p mac-install
-            unzip -q release/Homeform-macOS.zip -d mac-install
-            installed_app="$(find mac-install -maxdepth 1 -name '*.app' -type d -print -quit)"
-            test -x "$installed_app/Contents/Resources/ai/osx-arm64/modelado-cli"
-            "$installed_app/Contents/Resources/ai/osx-arm64/modelado-cli" --help > /dev/null
-          fi
           app="$(find mac-package -path '*/Contents/MacOS/*' -type f -print -quit)"
           test -n "$app"
           chmod +x "$app"
@@ -157,16 +102,13 @@ jobs:
         with:
           name: Homeform-macOS-universal
           path: installed
-      - name: Launch Intel app and AI generator from uploaded ZIP
+      - name: Launch Intel app from uploaded ZIP
         shell: bash
         run: |
           set -euo pipefail
           unzip -q installed/Homeform-macOS.zip -d unpacked
           app_dir="$(find unpacked -maxdepth 1 -name '*.app' -type d -print -quit)"
           test -n "$app_dir"
-          cli="$app_dir/Contents/Resources/ai/osx-x64/modelado-cli"
-          test -x "$cli"
-          "$cli" --help > /dev/null
           app="$app_dir/Contents/MacOS/Homeform Studio"
           test -x "$app"
           "$app" --headless --quit-after 30

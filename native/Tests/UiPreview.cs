@@ -42,8 +42,6 @@ public partial class UiPreview : Node
             Invoke(editor,"AddRoomOpening","Back",true);
             Invoke(editor,"SelectItem",new object?[]{null}!);
             await Shot("5-blank-room-opening");
-            Field<ConfirmationDialog>(editor,"_aiConfirmation").PopupCentered(new Vector2I(460,150));
-            await Shot("6-dialog");
             GetTree().Quit();
         }
         catch(Exception error){GD.PushError(error.ToString());GetTree().Quit(1);}

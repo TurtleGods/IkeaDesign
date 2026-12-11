@@ -53,20 +53,7 @@ public partial class Main
 		_fileDialog = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, UseNativeDialog = true };
 		_fileDialog.FileSelected += OnFileSelected;
 		AddChild(_fileDialog);
-		_aiConfirmation = new ConfirmationDialog
-		{
-			Title = "用本機 AI 產生 3D 模型",
-			DialogText = "第一次使用時，Modelado 可能會下載約 1.9 GB 的模型檔。產生過程在這台電腦上執行，要繼續嗎？",
-			DialogAutowrap = true,
-			OkButtonText = "產生",
-			CancelButtonText = "取消"
-		};
-		_aiConfirmation.GetOkButton().ThemeTypeVariation = "PrimaryButton";
-		_aiConfirmation.Confirmed += StartAiGeneration;
-		AddChild(_aiConfirmation);
-		_imageRequest = new HttpRequest { BodySizeLimit = 20 * 1024 * 1024, MaxRedirects = 5 };
-		_imageRequest.RequestCompleted += OnImageDownload;
-		AddChild(_imageRequest);
+
 	}
 
 	private Control BuildTopBar()
@@ -184,6 +171,8 @@ public partial class Main
 		RefreshStatusTone();
 		return bar;
 	}
+
+	public override void _Process(double delta) => RefreshStatusTone();
 
 	// The status label is written from many places; its dot color follows whatever message is showing.
 	private void RefreshStatusTone()
