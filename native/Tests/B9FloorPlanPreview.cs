@@ -16,9 +16,9 @@ public partial class B9FloorPlanPreview : Node
             var data=Field<HomeProject>(editor,"_project");
             if(data.Name!="B9 平面圖" || data.Room.UseDefaultShell || data.Room.Height!=3.30f)
                 throw new Exception("Default B9 plan was not loaded.");
-            if(data.Items.Count(x=>x.Kind=="column")!=5 || data.Items.Count(x=>x.Kind=="windowwall")!=5)
+            if(data.Items.Count(x=>x.Kind=="column")!=4 || data.Items.Count(x=>x.Kind=="windowwall")!=6)
                 throw new Exception("Plan columns or windows are missing.");
-            if(data.Items.Single(x=>x.Name=="B9 右上東牆 314 cm").Kind!="wall")
+            if(data.Items.Single(x=>x.Name=="B9 右上東牆 328 cm").Kind!="wall")
                 throw new Exception("Bedroom 3's right-side wall must be solid.");
             foreach(var window in data.Items.Where(x=>x.Kind=="windowwall"))
                 if(window.SillHeight!=.56f || window.OpeningHeight!=1.66f || window.FixedGlassHeight!=.50f)
@@ -26,8 +26,14 @@ public partial class B9FloorPlanPreview : Node
             if(data.Items.Where(x=>x.Kind=="doorway").Any(x=>x.OpeningHeight!=2.30f))
                 throw new Exception("Door height does not match the supplied dimensions.");
             var sliding=data.Items.Single(x=>x.Kind=="slidingdoor");
-            if(sliding.OpeningHeight!=2.20f || sliding.OpeningWidth!=2.83f || sliding.SillHeight!=0 || sliding.FixedGlassHeight!=0)
+            if(sliding.OpeningHeight!=2.20f || sliding.OpeningWidth!=2.15f || sliding.SillHeight!=0 || sliding.FixedGlassHeight!=0)
                 throw new Exception("Living balcony door must be a 220 cm floor-level sliding glass door.");
+            static Vector2 At(float x,float z) => new(x-3.8f,z-3.75f);
+            using(var walk=new WalkNavigation(data,.224f,1.70f))
+            {
+                foreach(var (room,destination) in new[]{("臥室一",At(1.5f,1.5f)),("臥室二",At(1.5f,4.0f)),("臥室三",At(5.5f,1.5f)),("上方浴室",At(4.0f,.7f)),("下方浴室",At(5.0f,4.8f)),("廚房",At(7.5f,5.0f)),("玄關",At(7.8f,7.5f)),("工作陽台",At(7.5f,2.0f))})
+                    if(walk.FindPath(At(2.0f,7.0f),destination).Length==0) throw new Exception($"DWG room {room} cannot be reached.");
+            }
             var inside=new Vector2(-3.30f,sliding.Z-sliding.OpeningWidth/4);
             var balcony=new Vector2(-4.40f,inside.Y);
             using(var closed=new WalkNavigation(data,.224f,1.70f))
@@ -56,10 +62,10 @@ public partial class B9FloorPlanPreview : Node
                     throw new Exception("Sliding panels did not move onto separate tracks using the inspector control.");
             }
             slider.Value=0;
-            var westWindow=data.Items.Single(x=>x.Name=="B9 左上西窗 190 cm");
+            var westWindow=data.Items.Single(x=>x.Name=="B9 左上西窗 180 cm");
             var windowMeshes=nodes[westWindow.Id].GetChildren().OfType<MeshInstance3D>().ToArray();
-            if(!windowMeshes.Any(x=>x.Mesh is BoxMesh box && Math.Abs(box.Size.X-1.90f)<.001f && Math.Abs(x.Position.Y-1.06f)<.001f))
-                throw new Exception("The 190 cm window or 50 cm lower fixed glass divider is incorrect.");
+            if(!windowMeshes.Any(x=>x.Mesh is BoxMesh box && Math.Abs(box.Size.X-1.80f)<.001f && Math.Abs(x.Position.Y-1.06f)<.001f))
+                throw new Exception("The 180 cm window or 50 cm lower fixed glass divider is incorrect.");
             var output=ProjectSettings.GlobalizePath("res://../.tools/B9-verified.homeform.json");
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output)!);
             Invoke(editor,"SaveProject",output);

@@ -19,7 +19,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 
 ## Features available now
 
-- Start from an empty room or load the included B9 floor plan example. The B9 example has editable walls, columns, windows, a balcony sliding door and room notes.
+- Start from an empty room or load the included B9 floor plan example. The B9 example is traced from `B09F14建築客變圖.dwg` and has editable walls, four columns, six windows, a balcony sliding door and room notes. Open `B9.homeform.json` to use the updated CAD-based plan. CAD geometry takes priority where dimension labels disagree; elevation settings are retained from the previous plan.
 - Enter room width, depth and ceiling height in meters.
 - Place additional floor areas and ceiling panels with independent dimensions, elevation, rotation and finish.
 - Add dimension controlled door and window openings to the room's back and left walls.
