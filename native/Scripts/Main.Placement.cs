@@ -94,7 +94,7 @@ public partial class Main
         if(!new Rect2(Vector2.Zero,_viewportHost.Size).HasPoint(screen) || !FloorPoint(screen,out var point))
         { _placementPreview.Visible=false; return; }
         var navigation=Navigation();
-        bool anchored=item.Kind is "floorzone" or "ceilingpanel" or "light" or "lightstrip" or "wall" or "doorway" or "windowwall" || FurnitureProperties.IsRug(item) || IsHanging(item);
+        bool anchored=item.Kind is "floorzone" or "ceilingpanel" or "light" or "lightstrip" or "wall" or "doorway" or "windowwall" || FurnitureProperties.IsRug(item) || IsHanging(item) || MountsBelowCeiling(item);
         var origin=_camera.ProjectRayOrigin(screen); var ray=_camera.ProjectRayNormal(screen);
         float elevation=_placementBaseY;
         bool resting=!anchored && item.Properties?.RestsOnSurfaces==true && SupportUnder(item,origin,ray,out point);

@@ -15,11 +15,11 @@ public partial class PendantLamps : Node
         Directory.CreateDirectory(temp);
         try
         {
-            var zip=ModelPackFixtures.Lounge("1.6.0",temp);
+            var zip=ModelPackFixtures.Lounge("1.7.0",temp);
             var preview=ModelPackStore.Inspect(zip);
             var installed=ModelPackStore.Install(zip,Path.Combine(temp,"installed"),preview.Sha256);
             var pendants=installed.Manifest.Models.Where(model=>model.Properties?.Hanging!=null).ToArray();
-            if(installed.Manifest.Models.Count!=24 || pendants.Length!=6) throw new Exception("Lounge 1.6.0 must contain twenty-four models, six of them pendants.");
+            if(installed.Manifest.Models.Count!=28 || pendants.Length!=6) throw new Exception("Lounge 1.7.0 must contain twenty-eight models, six of them pendants.");
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Static;
             var editor=GD.Load<PackedScene>("res://Main.tscn").Instantiate<Main>();
             typeof(Main).GetField("_modelPackRoot",flags)!.SetValue(editor,Path.Combine(temp,"installed"));

@@ -22,7 +22,7 @@ public sealed class WalkNavigation : IDisposable
         _radius=radius;
         _height=height;
         _floors=project.Items.Where(i=>i.Kind=="floorzone" && Math.Abs(i.Y)<.1f).ToArray();
-        _obstacles=project.Items.Where(i=>i.Kind is not ("person" or "floorzone" or "ceilingpanel" or "light" or "lightstrip") && i.Properties?.Hanging==null).ToArray();
+        _obstacles=project.Items.Where(i=>i.Kind is not ("person" or "floorzone" or "ceilingpanel" or "light" or "lightstrip") && i.Properties?.Hanging==null && i.Properties?.CeilingOffset==null).ToArray();
         var bounds=FloorBounds(project);
         _grid=new AStarGrid2D
         {

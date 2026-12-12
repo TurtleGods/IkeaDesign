@@ -9,6 +9,9 @@ public partial class Main
 
     private static bool IsHanging(ItemData item) => item.Kind=="model" && item.Properties?.Hanging!=null;
 
+    // Light channels and cornices keep the height they were mounted at instead of dropping to the floor.
+    private static bool MountsBelowCeiling(ItemData item) => item.Kind=="model" && item.Properties?.CeilingOffset!=null;
+
     // The shade keeps its proportions when its diameter changes.
     private static float HangingShadeHeight(ItemData item)
         => item.Properties!.Hanging!.ShadeHeight*item.Width/item.Properties.Hanging.ShadeDiameter;
@@ -20,6 +23,7 @@ public partial class Main
     private void MountHanging(ItemData item)
     {
         if(IsHanging(item)) item.Y=Math.Max(0,_project.Room.Height-item.Height);
+        else if(MountsBelowCeiling(item)) item.Y=Math.Max(0,_project.Room.Height-item.Properties!.CeilingOffset!.Value-item.Height);
     }
 
     private void ShowHangingSize(Container row,ItemData item)

@@ -22,6 +22,8 @@ public sealed class FurnitureProperties
 	[JsonPropertyName("light")] public FurnitureLightProperties? Light { get; set; }
 	// Small objects such as appliances: placement sets them on the table or cabinet under the pointer.
 	[JsonPropertyName("rests_on_surfaces")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RestsOnSurfaces { get; set; }
+	// Light channels and cornices: a new item is placed with its top this far below the ceiling.
+	[JsonPropertyName("ceiling_offset_m")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float? CeilingOffset { get; set; }
 	// Ceiling pendants: the model hangs from its top and its cord length can change.
 	[JsonPropertyName("hanging")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FurnitureHangingProperties? Hanging { get; set; }
 
@@ -58,6 +60,8 @@ public sealed class FurnitureProperties
 		if (Hanging != null && (!float.IsFinite(Hanging.ShadeHeight) || Hanging.ShadeHeight <= 0 || Hanging.ShadeHeight > 8
 			|| !float.IsFinite(Hanging.ShadeDiameter) || Hanging.ShadeDiameter <= 0 || Hanging.ShadeDiameter > 20))
 			throw new InvalidDataException("吊燈的燈罩高度或直徑無效。");
+		if (CeilingOffset is { } offset && (!float.IsFinite(offset) || offset < 0 || offset > 3))
+			throw new InvalidDataException("與天花板的距離無效。");
 		if (Type is not ("object" or "sofa" or "chair" or "bed" or "table" or "cabinet" or "rug" or "lamp" or "tvstand" or "storage" or "shelf")
 			|| !float.IsFinite(SeatHeightRatio) || SeatHeightRatio <= 0 || SeatHeightRatio > 1
 			|| !float.IsFinite(SeatBackRatio) || SeatBackRatio < -.5f || SeatBackRatio > .5f
@@ -135,11 +139,20 @@ public sealed class FurnitureLightProperties
 	[JsonPropertyName("color_temperature_kelvin")] public int ColorTemperatureKelvin { get; set; } = 3000;
 	[JsonPropertyName("position_ratio")] public float[] PositionRatio { get; set; } = new[] { 0f, .5f, 0f };
 	[JsonPropertyName("spot_angle_degrees")] public float SpotAngleDegrees { get; set; } = 55;
+	// A line source runs along the item's width; its lumens are per metre of that width.
+	[JsonPropertyName("line")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Line { get; set; }
+	// Metres the renderer's light is moved from the emitter, in the item's own axes. A source a few
+	// centimetres from a wall lights it in separate patches; standing back blends them into a band.
+	[JsonPropertyName("offset_m")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float[]? Offset { get; set; }
+	// Direction a spot points in the item's own axes; null means straight down.
+	[JsonPropertyName("aim")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float[]? Aim { get; set; }
 
 	public FurnitureLightProperties Copy()
 	{
 		var copy = (FurnitureLightProperties)MemberwiseClone();
 		copy.PositionRatio = (float[])PositionRatio.Clone();
+		copy.Aim = (float[]?)Aim?.Clone();
+		copy.Offset = (float[]?)Offset?.Clone();
 		return copy;
 	}
 
@@ -149,7 +162,9 @@ public sealed class FurnitureLightProperties
 			|| !float.IsFinite(Range) || Range < .5f || Range > 20 || ColorTemperatureKelvin < 1000 || ColorTemperatureKelvin > 10000
 			|| !float.IsFinite(SpotAngleDegrees) || SpotAngleDegrees < 1 || SpotAngleDegrees > 89
 			|| PositionRatio is not { Length: 3 }
-			|| Array.Exists(PositionRatio, p => !float.IsFinite(p) || p < -.5f || p > 1))
+			|| Array.Exists(PositionRatio, p => !float.IsFinite(p) || p < -.5f || p > 1)
+			|| (Offset != null && (Offset.Length != 3 || Array.Exists(Offset, o => !float.IsFinite(o) || Math.Abs(o) > 2)))
+			|| (Aim != null && (Aim.Length != 3 || Array.Exists(Aim, a => !float.IsFinite(a)) || Aim[0] * Aim[0] + Aim[1] * Aim[1] + Aim[2] * Aim[2] < .0001f)))
 			throw new InvalidDataException("燈具的亮度、光源位置或照射範圍無效。");
 	}
 }

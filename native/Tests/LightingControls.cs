@@ -43,7 +43,7 @@ public partial class LightingControls : Node
             Invoke("AddItem","light","客廳吸頂燈");
             var ceiling=Project().Items.Last();
             var catalog=JsonSerializer.Deserialize<ModelPackManifest>(File.ReadAllText(ProjectSettings.GlobalizePath("res://../model-packs/lounge/catalog.json")),new JsonSerializerOptions { PropertyNameCaseInsensitive=true })!;
-            var lampModel=catalog.Models.Single(model=>model.Properties?.Type=="lamp" && model.Properties.Hanging==null);
+            var lampModel=catalog.Models.Single(model=>model.Properties?.Type=="lamp" && model.Properties.Hanging==null && model.Properties.Light?.Line!=true);
             Invoke("ImportAsset",ProjectSettings.GlobalizePath("res://../model-packs/lounge/"+lampModel.File),"model");
             var lamp=Project().Items.Last(); lamp.X=1.5f; lamp.Z=.5f;
             Invoke("AddItem","sofa","沙發");

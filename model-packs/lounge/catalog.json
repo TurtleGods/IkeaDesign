@@ -1,7 +1,7 @@
 {
   "format": "homeform-model-pack-v1",
   "id": "homeform-lounge",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "居家家具套件",
   "models": [
     {
@@ -532,6 +532,170 @@
         "type": "object",
         "can_sit": false,
         "rests_on_surfaces": true
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "light-channel-up-wall-100",
+      "name": "向上出光單邊燈槽 100 cm",
+      "file": "models/light-channel-up-wall-100.glb",
+      "dimensions_m": [
+        1,
+        0.04,
+        0.04
+      ],
+      "sha256": "e3f4a92715b897404ec063c4a00f397f31c6e851ac83da3a81af30402b36c05f",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "ceiling_offset_m": 0.15,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 800,
+          "range_m": 2.5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 50,
+          "line": true,
+          "aim": [
+            0,
+            1,
+            -0.6
+          ],
+          "offset_m": [
+            0,
+            -0.03,
+            0.12
+          ],
+          "position_ratio": [
+            0,
+            0.1625,
+            0
+          ]
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "light-channel-up-curved-100",
+      "name": "向上洗牆弧形燈槽 100 cm",
+      "file": "models/light-channel-up-curved-100.glb",
+      "dimensions_m": [
+        1,
+        0.11,
+        0.05022
+      ],
+      "sha256": "348834ecb8a3af2d2961a232d4e71bf2b0fd01ae932c5e5e526098d84fc45287",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "ceiling_offset_m": 0.25,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 800,
+          "range_m": 2.5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 50,
+          "line": true,
+          "aim": [
+            0,
+            1,
+            -0.7
+          ],
+          "offset_m": [
+            0,
+            -0.03,
+            0.14
+          ],
+          "position_ratio": [
+            0,
+            0.695455,
+            0.121669
+          ]
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "light-channel-down-corner-100",
+      "name": "向下洗牆角線燈槽 100 cm",
+      "file": "models/light-channel-down-corner-100.glb",
+      "dimensions_m": [
+        1,
+        0.063814,
+        0.110201
+      ],
+      "sha256": "7d4d132093ea983aec7faa24aedcb13fcdc97f57f1082eb7ec9285ea8bdf3000",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "ceiling_offset_m": 0,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 800,
+          "range_m": 2.5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 60,
+          "line": true,
+          "aim": [
+            0,
+            -1,
+            -0.55
+          ],
+          "offset_m": [
+            0,
+            -0.03,
+            0.2
+          ],
+          "position_ratio": [
+            0,
+            0.929478,
+            0.035384
+          ]
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "light-channel-up-corner-100",
+      "name": "向上出光角線燈槽 100 cm",
+      "file": "models/light-channel-up-corner-100.glb",
+      "dimensions_m": [
+        1,
+        0.1101,
+        0.063828
+      ],
+      "sha256": "e4c31616b3073ccea72a91c23aba5498649719eebbe7dcaddcf5716d097b92ff",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "ceiling_offset_m": 0,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 800,
+          "range_m": 2.5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 55,
+          "line": true,
+          "aim": [
+            0,
+            1,
+            0.5
+          ],
+          "offset_m": [
+            0,
+            -0.12,
+            0.1
+          ],
+          "position_ratio": [
+            0,
+            0.049955,
+            -0.249328
+          ]
+        }
       },
       "accuracy": "visual approximation"
     }

@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using System.Linq;
 
@@ -26,17 +27,37 @@ public partial class Main
 	{
 		if (!item.EmitsLight) return;
 		var data = item.Properties?.Light;
-		Light3D light = data?.Kind == "spot"
-			? new SpotLight3D { SpotRange = item.LightRange, SpotAngle = data.SpotAngleDegrees, RotationDegrees = new Vector3(-90, 0, 0) }
-			: new OmniLight3D { OmniRange = item.LightRange };
-		light.Name = "FixtureLight";
-		light.Position = data == null ? new Vector3(0, item.Height * .5f, 0)
+		var position = data == null ? new Vector3(0, item.Height * .5f, 0)
 			: new Vector3(data.PositionRatio[0] * item.Width, data.PositionRatio[1] * item.Height, data.PositionRatio[2] * item.Depth);
-		if(ConfigureFixtureEmitter(root,item) is { } emitter) light.Position=emitter;
-		light.LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item));
-		light.LightEnergy = item.Brightness; light.ShadowEnabled = item.CastShadows; light.Visible = _roomLightsEnabled && item.LightEnabled;
-		ConfigureFixtureShadows(light,item);
-		root.AddChild(light);
+		if(ConfigureFixtureEmitter(root,item) is { } emitter) position=emitter;
+		if (data?.Offset is { } offset) position += new Vector3(offset[0], offset[1], offset[2]);
+		// One renderer sample about every 20 cm stands in for a continuous strip.
+		int count = data?.Line == true ? Math.Clamp((int)Math.Ceiling(item.Width / .2f), 1, 32) : 1;
+		if (data?.Line == true)
+			foreach (var mesh in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+				mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+		for (int index = 0; index < count; index++)
+		{
+			Light3D light;
+			if (data?.Kind == "spot")
+			{
+				var spot = new SpotLight3D { SpotRange = item.LightRange, SpotAngle = data.SpotAngleDegrees, RotationDegrees = new Vector3(-90, 0, 0) };
+				if (data.Aim is { } aim)
+				{
+					var direction = new Vector3(aim[0], aim[1], aim[2]).Normalized();
+					spot.Basis = Basis.LookingAt(direction, Math.Abs(direction.Y) > .99f ? Vector3.Back : Vector3.Up);
+				}
+				light = spot;
+			}
+			else light = new OmniLight3D { OmniRange = item.LightRange };
+			light.Name = index == 0 ? "FixtureLight" : "FixtureLight" + index;
+			light.Position = count == 1 ? position : new Vector3(item.Width * ((index + .5f) / count - .5f), position.Y, position.Z);
+			light.LightColor = LightTemperature.ColorFor(LightTemperature.Resolve(item));
+			light.LightEnergy = data?.Line == true ? item.Brightness * item.Width / count : item.Brightness;
+			light.ShadowEnabled = item.CastShadows; light.Visible = _roomLightsEnabled && item.LightEnabled;
+			ConfigureFixtureShadows(light,item);
+			root.AddChild(light);
+		}
 	}
 
 	private bool HandleDeleteKey(InputEvent input)

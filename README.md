@@ -90,7 +90,14 @@ the distance from the ceiling to the lamp, keeping the canopy in place and
 stretching only the cord. Models opt in through a `hanging` property and the
 `PendantCanopy*` / `PendantCord` mesh names; run `res://Tests/PendantLamps.tscn`
 to verify. Older application versions show them as fixed-size floor models.
-Install `model-packs/lounge/Homeform-Lounge-1.6.0.zip` through the same model-pack
+Version 1.7.0 adds four wall-wash light channels, each a one-metre profile whose length is set
+through the item's width: an upward L channel, an upward curved wall profile, and downward and
+upward ceiling-corner coves (110.1 × 63.6 mm). Their `light` properties use `line` (samples about
+every 20 cm along the width, with lumens per metre), `aim` and `offset_m`, and
+`ceiling_offset_m` mounts a new item below the ceiling. The standard renderer has no bounced
+light, so the wash is direct light only.
+
+Install `model-packs/lounge/Homeform-Lounge-1.7.0.zip` through the same model-pack
 importer, or import its standalone GLB. Textures are embedded. Rebuild with
 `node tools/build_lounge_pack.mjs`; append `--check` to verify generated files.
 It uses the existing pack format and can coexist with the starter pack.
@@ -193,7 +200,7 @@ Release conventions used by the updater:
   `Homeform-macOS.zip`. Windows ZIPs contain the EXE, PCK and
   `data_Homeform_windows_x86_64`; macOS ZIPs contain a single `.app`.
 - Model tags: `models-<slug>-vMAJOR.MINOR.PATCH`; the catalog ID must be
-  `homeform-<slug>` (for example `models-lounge-v1.6.0` / `homeform-lounge`).
+  `homeform-<slug>` (for example `models-lounge-v1.7.0` / `homeform-lounge`).
 - Material tags: `materials-<slug>-vMAJOR.MINOR.PATCH`; the same ID convention
   applies, with `materials-starter` mapping to the existing `homeform-surfaces` ID.
 - Each pack release has exactly one installable ZIP. Each ZIP needs GitHub's

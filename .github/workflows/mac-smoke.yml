@@ -44,7 +44,7 @@ jobs:
             Smoke Interaction Navigation History B9FloorPlanPreview B03F07FloorPlanPreview ModelPacks \
             ItemPlacement WallClearanceTest AirConditionerModels LightingControls \
             LightOcclusion FloorLampEmitter SurfaceMaterials Updates PortablePacks \
-            PendantLamps TabletopPlacement GraphicsSettings
+            PendantLamps TabletopPlacement GraphicsSettings LightChannels
       - name: Upload test diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
