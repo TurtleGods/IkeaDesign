@@ -407,10 +407,14 @@ public partial class Main
 
 		Section(_right, "尺寸");
 		var size = Row(_right);
+		if (IsHanging(item)) ShowHangingSize(size, item);
+		else
+		{
 		Number(size, item.Kind=="lightstrip" ? "長度" : "寬", item.Width, .1, 20, .05, v => UpdateItem(item, i => i.Width = (float)v));
 		Number(size, "深", item.Depth, .04, 20, .05, v => UpdateItem(item, i => i.Depth = (float)v));
 		Number(size, item.Kind is "floorzone" or "ceilingpanel" || item.Properties?.Type == "rug" ? "厚度" : "高", item.Height,
 			item.Kind == "model" ? .001 : .02, 8, item.Properties?.Type == "rug" ? .001 : .05, v => UpdateItem(item, i => i.Height = (float)v));
+		}
 
 		Section(_right, "位置");
 		var position = Row(_right);

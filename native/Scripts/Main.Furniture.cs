@@ -49,6 +49,9 @@ public partial class Main
             _right.AddChild(Note($"地毯面積 {item.Width * item.Depth:0.00} m² · 厚度 {item.Height * 1000:0.#} mm。可直接行走通過。"));
             return;
         }
+        var rests = new CheckBox { Text = "可放在桌面／櫃面", ButtonPressed = properties.RestsOnSurfaces, TooltipText = "放置時會落在滑鼠所指的桌子、櫃子或層架頂面；放好後不會跟著家具移動。" };
+        rests.Toggled += value => { BreakUndoMerge(); UpdateFurniture(item, p => p.RestsOnSurfaces = value); };
+        _right.AddChild(rests);
         var canSit = new CheckBox { Text = "可坐下", ButtonPressed = properties.CanSit };
         canSit.Toggled += value => { BreakUndoMerge(); UpdateFurniture(item, p => p.CanSit = value, true); };
         _right.AddChild(canSit);

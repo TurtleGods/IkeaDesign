@@ -456,6 +456,7 @@ public partial class Main : Control
 		var model = doc.GenerateScene(state) as Node3D;
 		if (model == null) return;
 		root.AddChild(model);
+		if (IsHanging(item)) { LayoutHangingModel(model,item); return; }
 		var bounds = Bounds(model);
 		if (bounds.Size.LengthSquared() > .0001f)
 		{
@@ -843,6 +844,7 @@ public partial class Main : Control
 			finally{scene.Free();}
 		}
 		if (kind == "model") item.Properties = FurnitureProperties.ReadGlb(path);
+		MountHanging(item);
 		ApplyFurnitureDefaults(item);
 		PlaceFloorCovering(item);
 		return item;

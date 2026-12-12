@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Homeform;
 using System;
@@ -93,10 +94,11 @@ public partial class Main
         if(!new Rect2(Vector2.Zero,_viewportHost.Size).HasPoint(screen) || !FloorPoint(screen,out var point))
         { _placementPreview.Visible=false; return; }
         var navigation=Navigation();
-        bool anchored=item.Kind is "floorzone" or "ceilingpanel" or "light" or "lightstrip" or "wall" or "doorway" or "windowwall" || FurnitureProperties.IsRug(item);
+        bool anchored=item.Kind is "floorzone" or "ceilingpanel" or "light" or "lightstrip" or "wall" or "doorway" or "windowwall" || FurnitureProperties.IsRug(item) || IsHanging(item);
         var origin=_camera.ProjectRayOrigin(screen); var ray=_camera.ProjectRayNormal(screen);
         float elevation=_placementBaseY;
-        for(int step=0;step<2 && !anchored;step++)
+        bool resting=!anchored && item.Properties?.RestsOnSurfaces==true && SupportUnder(item,origin,ray,out point);
+        for(int step=0;step<2 && !anchored && !resting;step++)
         {
             elevation=_placementBaseY+navigation.SurfaceHeight(new Vector2(point.X,point.Z));
             if(Math.Abs(ray.Y)>.0001f) point=origin+ray*((elevation-origin.Y)/ray.Y);
@@ -105,9 +107,30 @@ public partial class Main
         _placementValid=item.Kind=="person" ? navigation.CanStand(flat)
             : item.Kind=="floorzone" ? WalkNavigation.FloorBounds(_project).HasPoint(flat) : navigation.OnFloor(flat);
         item.X=point.X; item.Z=point.Z;
-        item.Y=anchored ? _placementBaseY : _placementBaseY+navigation.SurfaceHeight(flat);
+        item.Y=resting ? point.Y : anchored ? _placementBaseY : _placementBaseY+navigation.SurfaceHeight(flat);
         _placementPreview.Position=new Vector3(item.X,item.Y+.025f,item.Z);
         _placementPreview.Visible=true;
+    }
+
+    private static bool SupportsObjects(ItemData item) => item.Kind is "table" or "cabinet" or "shelf" or "fridge" or "box"
+        || item.Kind=="model" && item.Properties?.Type is "table" or "cabinet" or "tvstand" or "storage" or "shelf";
+
+    // The nearest furniture top the pointer is over, for objects that sit on tables and cabinets.
+    private bool SupportUnder(ItemData item,Vector3 origin,Vector3 ray,out Vector3 point)
+    {
+        point=Vector3.Zero;
+        if(Math.Abs(ray.Y)<.0001f) return false;
+        float nearest=float.MaxValue;
+        foreach(var support in _project.Items.Where(other=>other.Id!=item.Id && SupportsObjects(other)))
+        {
+            float top=support.Y+support.Height,distance=(top-origin.Y)/ray.Y;
+            if(distance<=0 || distance>=nearest) continue;
+            var hit=origin+ray*distance;
+            var local=new Vector2(hit.X-support.X,hit.Z-support.Z).Rotated(support.Rotation);
+            if(Math.Abs(local.X)>support.Width/2 || Math.Abs(local.Y)>support.Depth/2) continue;
+            nearest=distance; point=hit;
+        }
+        return nearest<float.MaxValue;
     }
 
     private void ConfirmItemPlacement(Vector2 screen)

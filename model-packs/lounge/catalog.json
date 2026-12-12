@@ -1,7 +1,7 @@
 {
   "format": "homeform-model-pack-v1",
   "id": "homeform-lounge",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "name": "居家家具套件",
   "models": [
     {
@@ -255,6 +255,283 @@
       "properties": {
         "type": "rug",
         "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "paper-globe-pendant-45",
+      "name": "紙球吊燈 45 cm",
+      "file": "models/paper-globe-pendant-45.glb",
+      "dimensions_m": [
+        0.45,
+        0.85,
+        0.45
+      ],
+      "sha256": "1c4447db328fafcf6d8b66b40338f381ec5f0d71bc7f74a1bd283f4b595b1c66",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "omni",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "position_ratio": [
+            0,
+            0.264706,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.45,
+          "shade_diameter_m": 0.45
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "metal-pendant-white-38",
+      "name": "白色金屬吊燈 38 cm",
+      "file": "models/metal-pendant-white-38.glb",
+      "dimensions_m": [
+        0.38,
+        0.79,
+        0.38
+      ],
+      "sha256": "2b0e6c2e98d910139413b641062bf8d57f8e0f5cc1b90811a584131c4c7df551",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 78,
+          "position_ratio": [
+            0,
+            0.091392,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.19,
+          "shade_diameter_m": 0.38
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "pleated-drum-pendant-38",
+      "name": "褶紋圓筒吊燈 38 cm",
+      "file": "models/pleated-drum-pendant-38.glb",
+      "dimensions_m": [
+        0.38,
+        0.72,
+        0.38
+      ],
+      "sha256": "6e465cf5fc61530ec40fa65d80fea5f33cabfd187140ee05d2e56752a7d48001",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "omni",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "position_ratio": [
+            0,
+            0.086806,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.22,
+          "shade_diameter_m": 0.38
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "chrome-neck-pendant-white-38",
+      "name": "鏡面燈頭白色吊燈 38 cm",
+      "file": "models/chrome-neck-pendant-white-38.glb",
+      "dimensions_m": [
+        0.38,
+        0.79,
+        0.38
+      ],
+      "sha256": "74c45b41eb314dc73d0868a1905e0fc0a28c8a1d30a423a34da740a3284accab",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 80,
+          "position_ratio": [
+            0,
+            0.063291,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.19,
+          "shade_diameter_m": 0.38
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "bell-pendant-sage-28",
+      "name": "灰綠色鐘形吊燈 28 cm",
+      "file": "models/bell-pendant-sage-28.glb",
+      "dimensions_m": [
+        0.28,
+        0.89,
+        0.28
+      ],
+      "sha256": "f7d6ddad2f78c82789f72c982e4422833ce6fceff8dd4c481d4b0bb62ed8f94a",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 55,
+          "position_ratio": [
+            0,
+            0.11236,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.29,
+          "shade_diameter_m": 0.28
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "pendant-dark-grey-22",
+      "name": "深灰色吊燈 22 cm",
+      "file": "models/pendant-dark-grey-22.glb",
+      "dimensions_m": [
+        0.22,
+        0.86,
+        0.22
+      ],
+      "sha256": "4b5085cea06682055bdbd94d43b8e2bb5f162740e800c222e5fda1ec8c19c3fe",
+      "properties": {
+        "type": "lamp",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "spot",
+          "lumens": 600,
+          "range_m": 5,
+          "color_temperature_kelvin": 3000,
+          "spot_angle_degrees": 50,
+          "position_ratio": [
+            0,
+            0.104651,
+            0
+          ]
+        },
+        "hanging": {
+          "shade_height_m": 0.26,
+          "shade_diameter_m": 0.22
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "platform-bed-oak-152",
+      "name": "橡木色收納床 152 × 190 cm",
+      "file": "models/platform-bed-oak-152.glb",
+      "dimensions_m": [
+        1.63,
+        0.987912,
+        1.93
+      ],
+      "sha256": "da103a9d9c5dc567f0a60822c04959a0fa820b3a29040e843bec9d07e07b9214",
+      "properties": {
+        "type": "bed",
+        "can_sit": true,
+        "seat_height_ratio": 0.485873,
+        "seat_width_ratio": 0.907975,
+        "seat_back_ratio": 0.251295,
+        "seat_depth_ratio": 0.233161
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "headboard-panel-oak-230",
+      "name": "橡木色床頭壁板 230 cm",
+      "file": "models/headboard-panel-oak-230.glb",
+      "dimensions_m": [
+        2.3,
+        1.05,
+        0.08
+      ],
+      "sha256": "f776ded4cd07360d5885765c57cae87e87858b314e3586c7fa10c6918f54b88d",
+      "properties": {
+        "type": "bed",
+        "can_sit": false,
+        "light": {
+          "enabled": true,
+          "kind": "omni",
+          "lumens": 300,
+          "range_m": 2.5,
+          "color_temperature_kelvin": 3000,
+          "position_ratio": [
+            0,
+            0.98,
+            -0.1875
+          ]
+        }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "wardrobe-white-oak-268",
+      "name": "白色橡木系統衣櫃 268 cm",
+      "file": "models/wardrobe-white-oak-268.glb",
+      "dimensions_m": [
+        2.68,
+        2.6,
+        0.601
+      ],
+      "sha256": "34c8756ceb143d4f13ed1779a20de30bb030fb1db04a289c0131682a2af2205b",
+      "properties": {
+        "type": "storage",
+        "can_sit": false
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "espresso-machine-steel-23",
+      "name": "不鏽鋼義式咖啡機 23 cm",
+      "file": "models/espresso-machine-steel-23.glb",
+      "dimensions_m": [
+        0.228,
+        0.294,
+        0.27
+      ],
+      "sha256": "7908741d5ed3eb1a9c6f59c75b1a3ba8e0d3ab5e65bcf0321b39f4bf455a4384",
+      "properties": {
+        "type": "object",
+        "can_sit": false,
+        "rests_on_surfaces": true
       },
       "accuracy": "visual approximation"
     }

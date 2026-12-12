@@ -16,16 +16,19 @@ public partial class Main
         var origin=relative*bulb.Mesh.GetAabb().GetCenter();
         bool on=_roomLightsEnabled && item.LightEnabled && item.Brightness>0;
         var tint=LightTemperature.ColorFor(LightTemperature.Resolve(item));
-        foreach(var mesh in meshes.Where(mesh=>mesh==bulb || mesh.Name=="WhiteShadeInterior"))
+        // Glow* meshes are translucent shades around the bulb: they light up and let its light through.
+        foreach(var mesh in meshes.Where(mesh=>mesh==bulb || mesh.Name=="WhiteShadeInterior" || mesh.Name.ToString().StartsWith("Glow",StringComparison.Ordinal)))
         {
-            bool isBulb=mesh==bulb;
-            if(isBulb) mesh.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+            bool isBulb=mesh==bulb,glows=!isBulb && mesh.Name!="WhiteShadeInterior";
+            if(isBulb || glows) mesh.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
             for(int surface=0;surface<mesh.Mesh.GetSurfaceCount();surface++)
             {
                 var material=(mesh.GetActiveMaterial(surface) as BaseMaterial3D)?.Duplicate() as BaseMaterial3D ?? new StandardMaterial3D();
                 material.EmissionEnabled=on;
-                material.Emission=tint;
-                material.EmissionEnergyMultiplier=isBulb ? Mathf.Clamp(item.Brightness*3,.25f,4) : Mathf.Clamp(item.Brightness*.15f,0,.25f);
+                // A shade passes the tint through its own colour, so ribs and folds stay visible.
+                material.Emission=glows ? tint*material.AlbedoColor : tint;
+                material.EmissionEnergyMultiplier=isBulb ? Mathf.Clamp(item.Brightness*3,.25f,4)
+                    : glows ? Mathf.Clamp(item.Brightness*.5f,.2f,1.6f) : Mathf.Clamp(item.Brightness*.15f,0,.25f);
                 mesh.SetSurfaceOverrideMaterial(surface,material);
             }
             mesh.MaterialOverride=null;

@@ -60,7 +60,8 @@ public partial class Main
 
     private static string CatalogCategory(ModelPackEntry model)
     {
-        if (model.Properties?.Light != null || model.Properties?.Type == "lamp") return "燈光";
+        // Furniture with a built-in light, such as a lit headboard, stays with its furniture type.
+        if (model.Properties?.Type == "lamp" || (model.Properties?.Light != null && model.Properties.Type == "object")) return "燈光";
         return model.Properties?.Type == "cabinet" ? "廚房" : "家具";
     }
 
@@ -95,7 +96,7 @@ public partial class Main
         item.Name=model.Name;
         item.Width=model.Dimensions[0]; item.Height=model.Dimensions[1]; item.Depth=model.Dimensions[2];
         if(model.Properties!=null) item.Properties=model.Properties.Copy();
-        ApplyFurnitureDefaults(item); PlaceFloorCovering(item);
+        ApplyFurnitureDefaults(item); PlaceFloorCovering(item); MountHanging(item);
         return item;
     }
 }

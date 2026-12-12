@@ -34,6 +34,9 @@ internal static class ModelPackFixtures
                 "1.0.0" or "1.1.0" => new[] { "soft-sofa-charcoal-230" },
                 "1.2.0" => new[] { "soft-sofa-charcoal-230", "corduroy-swivel-chair-orange-63", "striped-rug-black-white-240x170", "floor-lamp-blue-182" },
                 "1.3.0" => new[] { "soft-sofa-charcoal-230", "corduroy-swivel-chair-orange-63", "striped-rug-black-white-240x170", "floor-lamp-blue-182", "round-table-oak-black-105", "shell-chair-oak-black-52", "tv-stand-white-open-160" },
+                // 1.5.0 appended the pendants to these fourteen; 1.6.0 added the bedroom set and espresso machine.
+                "1.4.0" => manifest.Models.Take(14).Select(m => m.Id).ToArray(),
+                "1.5.0" => manifest.Models.Where((m, index) => index < 14 || m.Properties?.Hanging != null).Select(m => m.Id).ToArray(),
                 _ when version == manifest.Version => manifest.Models.Select(m => m.Id).ToArray(),
                 _ => throw new InvalidOperationException("Unsupported fixture version: " + version)
             };

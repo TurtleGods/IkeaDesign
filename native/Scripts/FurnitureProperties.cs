@@ -20,6 +20,10 @@ public sealed class FurnitureProperties
 	[JsonPropertyName("seat_tilt_degrees")] public float SeatTiltDegrees { get; set; }
 	[JsonPropertyName("seat_reference_height_depth_ratio")] public float SeatReferenceHeightDepthRatio { get; set; }
 	[JsonPropertyName("light")] public FurnitureLightProperties? Light { get; set; }
+	// Small objects such as appliances: placement sets them on the table or cabinet under the pointer.
+	[JsonPropertyName("rests_on_surfaces")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RestsOnSurfaces { get; set; }
+	// Ceiling pendants: the model hangs from its top and its cord length can change.
+	[JsonPropertyName("hanging")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FurnitureHangingProperties? Hanging { get; set; }
 
 	public static bool IsRug(ItemData item) => item.Properties?.Type == "rug" || IsLegacyRug(item);
 
@@ -44,12 +48,16 @@ public sealed class FurnitureProperties
 	{
 		var copy = (FurnitureProperties)MemberwiseClone();
 		copy.Light = Light?.Copy();
+		copy.Hanging = Hanging == null ? null : new FurnitureHangingProperties { ShadeHeight = Hanging.ShadeHeight, ShadeDiameter = Hanging.ShadeDiameter };
 		return copy;
 	}
 
 	public void Validate()
 	{
 		Light?.Validate();
+		if (Hanging != null && (!float.IsFinite(Hanging.ShadeHeight) || Hanging.ShadeHeight <= 0 || Hanging.ShadeHeight > 8
+			|| !float.IsFinite(Hanging.ShadeDiameter) || Hanging.ShadeDiameter <= 0 || Hanging.ShadeDiameter > 20))
+			throw new InvalidDataException("吊燈的燈罩高度或直徑無效。");
 		if (Type is not ("object" or "sofa" or "chair" or "bed" or "table" or "cabinet" or "rug" or "lamp" or "tvstand" or "storage" or "shelf")
 			|| !float.IsFinite(SeatHeightRatio) || SeatHeightRatio <= 0 || SeatHeightRatio > 1
 			|| !float.IsFinite(SeatBackRatio) || SeatBackRatio < -.5f || SeatBackRatio > .5f
@@ -109,6 +117,13 @@ public sealed class FurnitureProperties
 		writer.Write(bytes, 20 + oldLength, bytes.Length - 20 - oldLength);
 		File.WriteAllBytes(path, output.ToArray());
 	}
+}
+
+// Authored size of the part that hangs below the cord, in metres.
+public sealed class FurnitureHangingProperties
+{
+	[JsonPropertyName("shade_height_m")] public float ShadeHeight { get; set; }
+	[JsonPropertyName("shade_diameter_m")] public float ShadeDiameter { get; set; }
 }
 
 public sealed class FurnitureLightProperties

@@ -43,7 +43,8 @@ jobs:
           python3 tools/run_godot_tests.py --godot "$GODOT" --path native \
             Smoke Interaction Navigation History B9FloorPlanPreview B03F07FloorPlanPreview ModelPacks \
             ItemPlacement WallClearanceTest AirConditionerModels LightingControls \
-            LightOcclusion FloorLampEmitter SurfaceMaterials Updates PortablePacks
+            LightOcclusion FloorLampEmitter SurfaceMaterials Updates PortablePacks \
+            PendantLamps TabletopPlacement
       - name: Upload test diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

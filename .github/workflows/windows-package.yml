@@ -82,6 +82,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT --headless --path native 'res://Tests/PortablePacks.tscn' --quit-after 3600
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/PendantLamps.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/TabletopPlacement.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export and launch Windows app
         shell: pwsh
         run: |

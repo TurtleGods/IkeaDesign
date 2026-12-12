@@ -78,7 +78,19 @@ and a 182 cm blue floor lamp, plus a 105 cm round table, a bent-plywood dining c
 (44 cm seat / 85 cm overall height) and a 160 cm white TV stand.
 Version 1.4.0 also adds a three-drawer chest, a two-door cabinet, black shelving,
 a 142 cm desk, a wall shelf, a cognac office chair and a blue/black 60 × 90 cm rug.
-Install `model-packs/lounge/Homeform-Lounge-1.4.0.zip` through the same model-pack
+Version 1.5.0 adds six ceiling pendants: a 45 cm paper globe, a 38 cm white
+enamelled metal shade, a 38 cm white shade with a chrome neck, a 38 cm pleated
+drum, a 28 cm grey-green bell and a 22 cm dark grey shade. Version 1.6.0 adds the B03F07
+master bedroom's 152 × 190 cm oak storage bed with bedding and its 230 cm oak
+headboard wall panel with a concealed light, and the 268 cm wardrobe on its west wall, plus a 22.8 × 27 × 29.4 cm countertop
+espresso machine that rests on tables and cabinets when placed. Objects whose
+properties set `rests_on_surfaces` (the inspector's 可放在桌面／櫃面 checkbox) land on the
+table, cabinet or shelf top under the pointer during placement, and on the floor elsewhere. Pendants mount at the room's ceiling height; **吊線長度** in the inspector sets
+the distance from the ceiling to the lamp, keeping the canopy in place and
+stretching only the cord. Models opt in through a `hanging` property and the
+`PendantCanopy*` / `PendantCord` mesh names; run `res://Tests/PendantLamps.tscn`
+to verify. Older application versions show them as fixed-size floor models.
+Install `model-packs/lounge/Homeform-Lounge-1.6.0.zip` through the same model-pack
 importer, or import its standalone GLB. Textures are embedded. Rebuild with
 `node tools/build_lounge_pack.mjs`; append `--check` to verify generated files.
 It uses the existing pack format and can coexist with the starter pack.
@@ -92,11 +104,11 @@ To publish a new lounge pack version, update the version in the builder, catalog
 and release notes. Run `node tools/build_lounge_pack.mjs` locally and commit the
 source definitions, models, catalog and documentation. Generated ZIPs and checksum
 files are ignored by Git. After pushing that commit, push a matching new version
-tag (for example, after changing the version to 1.4.1):
+tag (for example, after changing the version to 1.5.1):
 
 ```powershell
-git tag models-lounge-v1.4.1
-git push origin models-lounge-v1.4.1
+git tag models-lounge-v1.5.1
+git push origin models-lounge-v1.5.1
 ```
 
 The `Publish lounge furniture pack` workflow builds the ZIP from source on a clean
@@ -161,7 +173,7 @@ Release conventions used by the updater:
   `Homeform-macOS.zip`. Windows ZIPs contain the EXE, PCK and
   `data_Homeform_windows_x86_64`; macOS ZIPs contain a single `.app`.
 - Model tags: `models-<slug>-vMAJOR.MINOR.PATCH`; the catalog ID must be
-  `homeform-<slug>` (for example `models-lounge-v1.5.0` / `homeform-lounge`).
+  `homeform-<slug>` (for example `models-lounge-v1.6.0` / `homeform-lounge`).
 - Material tags: `materials-<slug>-vMAJOR.MINOR.PATCH`; the same ID convention
   applies, with `materials-starter` mapping to the existing `homeform-surfaces` ID.
 - Each pack release has exactly one installable ZIP. Each ZIP needs GitHub's

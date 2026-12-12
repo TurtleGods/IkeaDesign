@@ -10,7 +10,7 @@ public partial class Main
     private readonly List<ClearanceField> _clearanceFields=new();
     private SpinBox? _clearancePositionX;
     private SpinBox? _clearancePositionZ;
-    private static bool HasWallClearances(ItemData item) => item.Kind is not ("floorzone" or "person" or "light" or "lightstrip");
+    private static bool HasWallClearances(ItemData item) => item.Kind is not ("floorzone" or "person" or "light" or "lightstrip") && !IsHanging(item);
 
     private IReadOnlyList<WallClearanceOverlay.Guide> ClearanceGuides()
     {
