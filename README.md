@@ -97,7 +97,10 @@ every 20 cm along the width, with lumens per metre), `aim` and `offset_m`, and
 `ceiling_offset_m` mounts a new item below the ceiling. The standard renderer has no bounced
 light, so the wash is direct light only.
 
-Install `model-packs/lounge/Homeform-Lounge-1.7.0.zip` through the same model-pack
+Version 1.8.0 adds three countertop appliances that rest on tables and cabinets: a 46.6 × 39.3 × 29.5 cm
+black microwave, a 45.6 × 44 × 33.1 cm black oven and a 22.6 × 17.1 × 27.5 cm white kettle.
+
+Install `model-packs/lounge/Homeform-Lounge-1.8.0.zip` through the same model-pack
 importer, or import its standalone GLB. Textures are embedded. Rebuild with
 `node tools/build_lounge_pack.mjs`; append `--check` to verify generated files.
 It uses the existing pack format and can coexist with the starter pack.
@@ -200,7 +203,7 @@ Release conventions used by the updater:
   `Homeform-macOS.zip`. Windows ZIPs contain the EXE, PCK and
   `data_Homeform_windows_x86_64`; macOS ZIPs contain a single `.app`.
 - Model tags: `models-<slug>-vMAJOR.MINOR.PATCH`; the catalog ID must be
-  `homeform-<slug>` (for example `models-lounge-v1.7.0` / `homeform-lounge`).
+  `homeform-<slug>` (for example `models-lounge-v1.8.0` / `homeform-lounge`).
 - Material tags: `materials-<slug>-vMAJOR.MINOR.PATCH`; the same ID convention
   applies, with `materials-starter` mapping to the existing `homeform-surfaces` ID.
 - Each pack release has exactly one installable ZIP. Each ZIP needs GitHub's

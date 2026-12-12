@@ -1,7 +1,7 @@
 {
   "format": "homeform-model-pack-v1",
   "id": "homeform-lounge",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "居家家具套件",
   "models": [
     {
@@ -696,6 +696,57 @@
             -0.249328
           ]
         }
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "microwave-black-47",
+      "name": "黑色微波爐 47 cm",
+      "file": "models/microwave-black-47.glb",
+      "dimensions_m": [
+        0.466,
+        0.295,
+        0.393
+      ],
+      "sha256": "8c70f09b97ee279cbb948b00747f919ca10daf26c02619202fc096bb98e33612",
+      "properties": {
+        "type": "object",
+        "can_sit": false,
+        "rests_on_surfaces": true
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "kettle-white-23",
+      "name": "白色電熱水壺 23 cm",
+      "file": "models/kettle-white-23.glb",
+      "dimensions_m": [
+        0.225705,
+        0.275,
+        0.171
+      ],
+      "sha256": "9e38d34431531dc74379c2a19a0756874a041b4326d033c0a6892941d4f5573f",
+      "properties": {
+        "type": "object",
+        "can_sit": false,
+        "rests_on_surfaces": true
+      },
+      "accuracy": "visual approximation"
+    },
+    {
+      "id": "oven-black-46",
+      "name": "黑色烤箱 46 cm",
+      "file": "models/oven-black-46.glb",
+      "dimensions_m": [
+        0.456,
+        0.331,
+        0.44
+      ],
+      "sha256": "81f44720e6a9ef83254af111772545a90903c7fbd3166b95e9c6f55840764f6b",
+      "properties": {
+        "type": "object",
+        "can_sit": false,
+        "rests_on_surfaces": true
       },
       "accuracy": "visual approximation"
     }
