@@ -147,6 +147,26 @@ dotnet build native/Homeform.csproj
 
 ## Packaged builds
 
+### Graphics quality
+
+**畫質** in the status bar chooses between **標準** (the Compatibility renderer, the default, which
+runs everywhere and computes direct light only) and **高畫質** (Forward+, the base for bounced
+indirect light; SDFGI is not enabled yet). The renderer is fixed when the engine starts, so
+applying a choice restarts the program with the saved project.
+
+High quality is a confirmed trial. The first restart passes `--rendering-method forward_plus`
+once and asks whether the picture is correct, reporting shaders the graphics card failed to
+compile. Only **保留高畫質** writes `user://graphics_override.cfg`, which
+`application/config/project_settings_override` loads on later launches. Closing the program
+without answering, or a crash during the trial, leaves the next launch on the standard renderer.
+The choice is never changed automatically while the picture is usable. If a confirmed
+high-quality installation later fails to start, launch once with
+`--rendering-method gl_compatibility` and choose 標準, or delete `graphics_override.cfg`.
+
+Forward+ is known to render incorrectly on Intel integrated graphics on macOS, where compute
+shaders fail to compile through MoltenVK. Lighting is still tuned for the standard
+renderer. Automated tests cover the settings logic only; CI has no GPU for Forward+.
+
 ### In-app updates (0.1.4 and newer)
 
 Packaged desktop builds check the public `TurtleGods/IkeaDesign` GitHub Releases
