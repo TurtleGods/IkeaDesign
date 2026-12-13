@@ -116,9 +116,6 @@ public partial class Main
 		ColorField(_left, "天花板", r.CeilingColor, c => { r.CeilingColor = c; RebuildRoom(); MarkDirty(); });
 		ShowSurfaceControls(_left,r.FloorSurface ??= new(),()=> { RebuildRoom(); MarkDirty(); },"地板材質");
 		ShowSurfaceControls(_left,r.WallSurface ??= new(),()=> { RebuildRoom(); MarkDirty(); },"牆面材質");
-		var ceiling = new CheckBox { Text = "顯示天花板", ButtonPressed = r.ShowCeiling, TooltipText = "預設隱藏天花板，方便看到房間內部。" };
-		ceiling.Toggled += value => { r.ShowCeiling = value; RebuildRoom(); MarkDirty(); };
-		_left.AddChild(ceiling);
 		Section(_left, "牆面開口", "後牆與左牆上的門窗，這兩面牆在 3D 視圖中會保持顯示。");
 		var add = new GridContainer { Columns = 2 };
 		add.AddThemeConstantOverride("h_separation", 6); add.AddThemeConstantOverride("v_separation", 6);

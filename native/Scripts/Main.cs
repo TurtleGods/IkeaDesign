@@ -114,7 +114,8 @@ public partial class Main : Control
 		RoomSurfaceBox(new Vector3(r.Width, .08f, r.Depth), new Vector3(0, -.04f, 0), r.FloorColor, "Floor");
 		BuildRoomWall(r, "Back");
 		BuildRoomWall(r, "Left");
-		if (r.ShowCeiling || _walkMode)
+		// Every project type draws its ceiling only in walk mode; the other views look into the room from above.
+		if (_walkMode)
 		{
 			var ceiling = Box(_roomRoot, new Vector3(r.Width, .06f, r.Depth), new Vector3(0, r.Height, 0), r.CeilingColor);
 			ceiling.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
@@ -216,13 +217,15 @@ public partial class Main : Control
 	{
 		InvalidateWalkNavigation();
 		SyncSeatedPeople();
+		// Walk mode ends before the items are built when its person is gone: lighting depends on the mode.
+		bool walking=_walkMode;
+		if(walking && ActivePerson==null) _walkMode=false;
 		Clear(_itemRoot); _itemNodes.Clear(); ClearBounceLights();
 		foreach (var item in _project.Items) CreateItem(item);
-		if(_walkMode)
+		if(walking)
 		{
-			if(ActivePerson==null)
+			if(!_walkMode)
 			{
-				_walkMode=false;
 				_walkPath.Clear();
 				_movementKeys.Clear();
 				RebuildRoom();

@@ -9,6 +9,12 @@ public partial class Main
     private const float BounceShare = .22f;
     private const float BounceRange = 4.5f, BounceStandOff = .45f, BounceClearance = .7f;
 
+    private bool? _highQualityOverride;
+
+    // Real bounced light needs the closed room that only walk mode draws (the 3D view leaves the ceiling off
+    // to look inside), so high quality computes it there and the 3D view keeps the fills.
+    private bool RealBounceActive => (_highQualityOverride ?? HighQualityActive) && _walkMode;
+
     // Fills live beside the items, so a lamp's own node holds only its real light sources.
     private Node3D? _bounceRoot;
 
@@ -16,15 +22,16 @@ public partial class Main
     {
         if (_bounceRoot == null) { _bounceRoot = new Node3D { Name = "BounceLights" }; _itemRoot.GetParent().AddChild(_bounceRoot); }
         foreach (Node child in _bounceRoot.GetChildren()) { _bounceRoot.RemoveChild(child); child.QueueFree(); }
+        ApplyLightingEnvironment();
     }
 
     private readonly record struct BounceSurface(float Distance, Vector3 Normal, Color Color);
 
     // The standard renderer has no global illumination. Each lamp gets a few soft fill lights where
-    // its beam meets a wall, ceiling or floor, tinted by that surface. High quality bounces light for real.
+    // its beam meets a wall, ceiling or floor, tinted by that surface. High quality bounces light for real in walk mode.
     private void AddBounceLights(Node3D root, ItemData item)
     {
-        if (HighQualityActive || _bounceRoot == null || !IsLightFixture(item)) return;
+        if (RealBounceActive || _bounceRoot == null || !IsLightFixture(item)) return;
         var sources = root.FindChildren("*", "Light3D", true, false).OfType<Light3D>()
             .Where(light => light.Visible && light.LightEnergy > 0).ToArray();
         if (sources.Length == 0) return;

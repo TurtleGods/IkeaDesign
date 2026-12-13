@@ -33,6 +33,7 @@ public sealed class RoomData
 	public string FloorColor { get; set; } = "#aa9f92";
 	public string WallColor { get; set; } = "#d7d1c8";
 	public string CeilingColor { get; set; } = "#eeeae4";
+	// No longer used: ceilings appear in walk mode only. Kept so older project files still load.
 	public bool ShowCeiling { get; set; }
 	public List<RoomOpeningData> Openings { get; set; } = new();
 }

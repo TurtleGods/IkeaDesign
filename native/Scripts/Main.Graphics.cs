@@ -58,8 +58,8 @@ public partial class Main
                 return option;
             }
             _graphicsStandard = Option("標準", "所有電腦都能使用。燈光照到牆面、天花板或地板後，以補光模擬反彈回房間的間接照明。");
-            _graphicsHigh = Option("高畫質", "使用進階渲染器，即時計算光線在牆面、天花板與家具之間的反彈。需要效能較高的顯示卡；"
-                + "內建顯示卡可能出現畫面錯誤。向上打光的燈具需開啟「顯示天花板」才有反彈面。同一個專案在兩種畫質下的明暗會不同。");
+            _graphicsHigh = Option("高畫質", "使用進階渲染器。進入漫遊模式時，即時計算光線在牆面、天花板與家具之間的反彈；3D 檢視沿用補光模擬。需要效能較高的顯示卡；"
+                + "內建顯示卡可能出現畫面錯誤。同一個專案在兩種畫質下的明暗會不同。");
             _graphicsNotice = Wrapped(Note("變更畫質需要重新啟動。切換到高畫質後會先請你確認畫面是否正常，確認後才會保留設定。"));
             column.AddChild(_graphicsNotice);
             _graphicsWindow.AddChild(column); AddChild(_graphicsWindow);
