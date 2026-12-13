@@ -66,20 +66,26 @@ public partial class BounceLights : Node
             var blocked=Fills(spot);
             if(blocked.Length!=1 || blocked[0].GlobalPosition.Y<1.2f || blocked[0].LightColor.B<=blocked[0].LightColor.R)
                 throw new Exception("A panel under the lamp should catch and tint its light.");
-            // High quality keeps the fills in the 3D view and switches to real bounced light in walk mode.
+            // High quality bounces light for real only when walking in lights-only mode.
             var environment=Field<WorldEnvironment>("_lightingEnvironment").Environment;
-            typeof(Main).GetField("_highQualityOverride",flags)!.SetValue(editor,(bool?)true); Invoke("RebuildItems");
-            if(environment.SdfgiEnabled || Fills(lamp).Length!=1) throw new Exception("The 3D view should keep the fills in high quality.");
-            typeof(Main).GetField("_walkMode",flags)!.SetValue(editor,true); Invoke("ClearBounceLights");
-            foreach(var item in project.Items.Where(i=>i.Id==lamp.Id || i.Id==spot.Id))
-                Invoke("AddBounceLights",Field<Dictionary<string,Node3D>>("_itemNodes")[item.Id],item);
-            if(!environment.SdfgiEnabled || Field<Node3D>("_bounceRoot").GetChildCount()!=0) throw new Exception("Walk mode should bounce light for real, without fills.");
-            typeof(Main).GetField("_walkMode",flags)!.SetValue(editor,false); Invoke("RebuildItems");
-            if(environment.SdfgiEnabled || Fills(lamp).Length!=1) throw new Exception("Leaving walk mode should restore the fills.");
-            typeof(Main).GetField("_highQualityOverride",flags)!.SetValue(editor,(bool?)false);
-            typeof(Main).GetField("_walkMode",flags)!.SetValue(editor,true); Invoke("ClearBounceLights");
-            if(environment.SdfgiEnabled) throw new Exception("Standard quality never enables real bounced light.");
-            typeof(Main).GetField("_walkMode",flags)!.SetValue(editor,false);
+            void Mode(bool high,bool walk,bool lightsOnly)
+            {
+                typeof(Main).GetField("_highQualityOverride",flags)!.SetValue(editor,(bool?)high);
+                typeof(Main).GetField("_walkMode",flags)!.SetValue(editor,walk); project.LightsOnly=lightsOnly;
+                Invoke("ClearBounceLights");
+                foreach(var item in project.Items.Where(i=>i.Id==lamp.Id || i.Id==spot.Id))
+                    Invoke("AddBounceLights",Field<Dictionary<string,Node3D>>("_itemNodes")[item.Id],item);
+            }
+            foreach(var (high,walk,lightsOnly) in new[]{(true,false,false),(true,false,true),(true,true,false),(false,true,true),(false,true,false)})
+            {
+                Mode(high,walk,lightsOnly);
+                if(environment.SdfgiEnabled || Fills(lamp).Length!=1) throw new Exception($"Fills expected for high={high} walk={walk} lightsOnly={lightsOnly}.");
+                if(Math.Abs(environment.AmbientLightEnergy-(lightsOnly ? 0 : .78f))>.001f) throw new Exception("Quality and walk mode must not change the daylight.");
+            }
+            Mode(true,true,true);
+            if(!environment.SdfgiEnabled || Field<Node3D>("_bounceRoot").GetChildCount()!=0 || environment.AmbientLightEnergy!=0)
+                throw new Exception("Walking in lights-only mode should bounce light for real, without fills.");
+            Mode(false,false,false);
             GD.Print("Bounce lights verified.");
             GetTree().Quit();
         }

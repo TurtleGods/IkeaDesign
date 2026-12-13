@@ -224,14 +224,16 @@ public partial class Main
             _restartUpdateDialog.Confirmed += () => { _ = RestartForUpdate(); };
             AddChild(_restartUpdateDialog);
         }
-        _restartUpdateDialog.DialogText = "主程式更新已下載並驗證。\n請先儲存專案，再按「更新並重新啟動」。\n重新啟動後會開啟目前已儲存的專案；舊版程式會保留備份。";
+        _restartUpdateDialog.DialogText = "主程式更新已下載並驗證。\n"
+            + (HasUnsavedChanges() ? "請先儲存專案，再按「更新並重新啟動」。" : "專案沒有未儲存的變更，可以直接按「更新並重新啟動」。")
+            + "\n重新啟動後會開啟目前已儲存的專案；舊版程式會保留備份。";
         _restartUpdateDialog.PopupCentered(new Vector2I(480, 230));
     }
 
     private async Task RestartForUpdate()
     {
         if (_updateBusy || _stagedUpdate == null) return;
-        if (JsonSerializer.Serialize(_project) != _savedHistoryState)
+        if (HasUnsavedChanges())
         {
             _restartUpdateDialog!.DialogText = "目前專案尚未儲存。\n請按「儲存專案」，完成儲存後再按「更新並重新啟動」。";
             return;

@@ -14,6 +14,14 @@ public partial class Main
     private string? _historySelection;
     private string? _historyRoomSurface;
     private string? _savedHistoryState;
+    // The project as it was started, created or opened. Restarting loses nothing while it still looks like this.
+    private string? _pristineState;
+
+    private bool HasUnsavedChanges()
+    {
+        string state=JsonSerializer.Serialize(_project);
+        return state!=_savedHistoryState && state!=_pristineState;
+    }
     private string? _lastMergeGroup;
     private string? _changeGroup;
     private bool _restoringHistory;
@@ -27,6 +35,7 @@ public partial class Main
         _historySelection=_selectedId;
         _historyRoomSurface=_selectedRoomSurface;
         _savedHistoryState=saved ? _historyState : null;
+        _pristineState=_historyState;
         BreakUndoMerge();
         UpdateUndoButton();
     }

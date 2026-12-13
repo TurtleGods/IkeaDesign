@@ -163,15 +163,17 @@ dotnet build native/Homeform.csproj
 ### Graphics quality
 
 **畫質** in the status bar chooses between **標準** (the Compatibility renderer, the default, which
-runs everywhere) and **高畫質** (Forward+, with SDFGI real-time global illumination in walk mode). The renderer
+runs everywhere) and **高畫質** (Forward+, with SDFGI real-time global illumination when walking in
+lights-only mode). The renderer
 is fixed when the engine starts, so applying a choice restarts the program with the saved project.
 
 Standard quality has no global illumination, so bounced light is approximated: where a lamp's beam
 meets a floor, ceiling, room wall, wall segment or ceiling panel, a few soft fill lights tinted by
 that surface light the room (`Main.BounceLight.cs`; at most four per lamp, none for a lamp that is
-switched off). The fills only cast shadows in **僅燈光照明** mode. In high quality, walk mode removes
-the fills, enables SDFGI and lowers the flat ambient fill: SDFGI only bounces light off surfaces that
-are drawn, and walk mode is the view that draws the closed room with its ceiling. Ceilings appear in walk mode only, for single rooms and floor plans alike; the former **顯示天花板** option was removed. The 3D and top
+switched off). The fills only cast shadows in **僅燈光照明** mode. In high quality, walk mode with
+**僅燈光照明** on removes the fills and enables SDFGI: lights-only is the mode for studying lamps, and
+SDFGI only bounces light off surfaces that are drawn, which walk mode provides with its ceiling.
+Walking with daylight is lit the same way in both qualities. Ceilings appear in walk mode only, for single rooms and floor plans alike; the former **顯示天花板** option was removed. The 3D and top
 views keep the fills in both qualities. SDFGI has not been verified on a discrete graphics card by the project's own tests.
 
 High quality is a confirmed trial. The first restart passes `--rendering-method forward_plus`

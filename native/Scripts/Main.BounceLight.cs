@@ -11,9 +11,10 @@ public partial class Main
 
     private bool? _highQualityOverride;
 
-    // Real bounced light needs the closed room that only walk mode draws (the 3D view leaves the ceiling off
-    // to look inside), so high quality computes it there and the 3D view keeps the fills.
-    private bool RealBounceActive => (_highQualityOverride ?? HighQualityActive) && _walkMode;
+    // Real bounced light is part of the lights-only study, and needs the closed room that only walk mode
+    // draws (the 3D view leaves the ceiling off to look inside). Walking with daylight looks the same in
+    // both qualities; the 3D view keeps the fills.
+    private bool RealBounceActive => (_highQualityOverride ?? HighQualityActive) && _walkMode && _project.LightsOnly;
 
     // Fills live beside the items, so a lamp's own node holds only its real light sources.
     private Node3D? _bounceRoot;
@@ -28,7 +29,7 @@ public partial class Main
     private readonly record struct BounceSurface(float Distance, Vector3 Normal, Color Color);
 
     // The standard renderer has no global illumination. Each lamp gets a few soft fill lights where
-    // its beam meets a wall, ceiling or floor, tinted by that surface. High quality bounces light for real in walk mode.
+    // its beam meets a wall, ceiling or floor, tinted by that surface. High quality bounces light for real when walking in lights-only mode.
     private void AddBounceLights(Node3D root, ItemData item)
     {
         if (RealBounceActive || _bounceRoot == null || !IsLightFixture(item)) return;

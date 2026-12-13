@@ -56,6 +56,9 @@ public partial class GraphicsSettings : Node
             Invoke("ApplyGraphicsQuality");
             Expect(restart == null, "Applying the current quality must not restart.");
             Field<CheckBox>(active ? "_graphicsStandard" : "_graphicsHigh").ButtonPressed = true;
+            Invoke("ApplyGraphicsQuality");
+            Expect(restart != null, "An untouched project should restart without asking to be saved.");
+            restart = null; GraphicsQuality.UseStandard(temp);
             typeof(Main).GetMethod("AddItem", flags)!.Invoke(app, new object[] { "table", "桌子" });
             Invoke("ApplyGraphicsQuality");
             Expect(restart == null && Field<Label>("_graphicsNotice").Text.Contains("尚未儲存"), "Unsaved work must block the restart.");

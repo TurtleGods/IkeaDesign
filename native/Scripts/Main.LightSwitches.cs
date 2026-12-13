@@ -98,8 +98,6 @@ public partial class Main
         environment.SdfgiEnabled=RealBounceActive;
         if(!RealBounceActive) return;
         // Real-time global illumination: light bounces off walls, ceilings and furniture.
-        // The flat fill is lowered so the bounced light is what shapes the room.
-        environment.AmbientLightEnergy=_project.LightsOnly ? 0 : .45f;
         environment.SdfgiUseOcclusion=true;
         environment.SdfgiReadSkyLight=false;
         environment.SdfgiMinCellSize=.1f;
