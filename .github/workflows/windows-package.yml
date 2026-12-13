@@ -90,6 +90,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT --headless --path native 'res://Tests/LightChannels.tscn' --quit-after 3600
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/BounceLights.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/PackRemoval.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path native 'res://Tests/SaveLocation.tscn' --quit-after 3600
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export and launch Windows app
         shell: pwsh
         run: |

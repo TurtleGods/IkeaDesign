@@ -1,7 +1,7 @@
 {
   "format": "homeform-model-pack-v1",
   "id": "homeform-lounge",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "name": "居家家具套件",
   "models": [
     {
@@ -527,11 +527,12 @@
         0.294,
         0.27
       ],
-      "sha256": "7908741d5ed3eb1a9c6f59c75b1a3ba8e0d3ab5e65bcf0321b39f4bf455a4384",
+      "sha256": "e7f29745d1c0195b9928cd7fefe3ff2843e7d859661886af2e29679b5be4fbe1",
       "properties": {
         "type": "object",
         "can_sit": false,
-        "rests_on_surfaces": true
+        "rests_on_surfaces": true,
+        "category": "kitchen"
       },
       "accuracy": "visual approximation"
     },
@@ -708,11 +709,12 @@
         0.295,
         0.393
       ],
-      "sha256": "8c70f09b97ee279cbb948b00747f919ca10daf26c02619202fc096bb98e33612",
+      "sha256": "3743575e49a76d57d1440a0501243fbdcb6dd940b7016229d4a153a08ecbe055",
       "properties": {
         "type": "object",
         "can_sit": false,
-        "rests_on_surfaces": true
+        "rests_on_surfaces": true,
+        "category": "kitchen"
       },
       "accuracy": "visual approximation"
     },
@@ -725,11 +727,12 @@
         0.275,
         0.171
       ],
-      "sha256": "9e38d34431531dc74379c2a19a0756874a041b4326d033c0a6892941d4f5573f",
+      "sha256": "785436b3e367f2bde458221a479a1f9c9830cf0554a72797a8596ff4e388f31c",
       "properties": {
         "type": "object",
         "can_sit": false,
-        "rests_on_surfaces": true
+        "rests_on_surfaces": true,
+        "category": "kitchen"
       },
       "accuracy": "visual approximation"
     },
@@ -742,11 +745,12 @@
         0.331,
         0.44
       ],
-      "sha256": "81f44720e6a9ef83254af111772545a90903c7fbd3166b95e9c6f55840764f6b",
+      "sha256": "ad40288fe66e76f0c36d2cd88af651a457fedc594b2aef8ba08bb2b8651a0c37",
       "properties": {
         "type": "object",
         "can_sit": false,
-        "rests_on_surfaces": true
+        "rests_on_surfaces": true,
+        "category": "kitchen"
       },
       "accuracy": "visual approximation"
     }

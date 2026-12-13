@@ -95,6 +95,15 @@ public partial class Main
         environment.AmbientLightEnergy=_project.LightsOnly ? 0 : .78f;
         environment.BackgroundColor=new Color(_project.LightsOnly ? "#080a0d" : "#e9e6df");
         _editorSun.Visible=!_project.LightsOnly;
+        if(!HighQualityActive) return;
+        // Real-time global illumination: light bounces off walls, ceilings and furniture.
+        // The flat fill is lowered so the bounced light is what shapes the room.
+        environment.AmbientLightEnergy=_project.LightsOnly ? 0 : .45f;
+        environment.SdfgiEnabled=true;
+        environment.SdfgiUseOcclusion=true;
+        environment.SdfgiReadSkyLight=false;
+        environment.SdfgiMinCellSize=.1f;
+        environment.SdfgiBounceFeedback=.5f;
     }
 
     private void ShowLightSwitches()

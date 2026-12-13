@@ -28,6 +28,7 @@ public partial class Main : Control
 	private Node3D _itemRoot = null!;
 	private Camera3D _camera = null!;
 	private FileDialog _fileDialog = null!;
+	private string? _dialogDirectory;
 	private string? _pendingExportId;
 	private bool _topView = true;
 	private bool _roomLightsEnabled;
@@ -215,7 +216,7 @@ public partial class Main : Control
 	{
 		InvalidateWalkNavigation();
 		SyncSeatedPeople();
-		Clear(_itemRoot); _itemNodes.Clear();
+		Clear(_itemRoot); _itemNodes.Clear(); ClearBounceLights();
 		foreach (var item in _project.Items) CreateItem(item);
 		if(_walkMode)
 		{
@@ -347,6 +348,7 @@ public partial class Main : Control
 		}
 		ApplyItemSurface(root,item);
 		if(preview) return root;
+		AddBounceLights(root,item);
 		var hit = new StaticBody3D(); hit.SetMeta("item_id", item.Id); root.AddChild(hit);
 		float centerY = item.Kind == "floorzone" ? -h/2+.015f : item.Kind == "ceilingpanel" ? 0 : h/2;
 		var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(Math.Max(w,.1f),Math.Max(h,.1f),Math.Max(d,.1f)) }, Position = new Vector3(0,centerY,0) };
@@ -721,6 +723,9 @@ public partial class Main : Control
 		_fileDialog.FileMode=purpose is "project-save" or "model-export"?FileDialog.FileModeEnum.SaveFile:FileDialog.FileModeEnum.OpenFile;
 		_fileDialog.Filters=purpose switch {"material-pack"=>new[]{"*.zip ; Homeform 材質套件"},"model-pack"=>new[]{"*.zip ; Homeform 物件套件"},"model" or "model-export"=>new[]{"*.glb ; GLB 模型"},_=>new[]{"*.homeform.json,*.json ; Homeform 專案"}};
 		_fileDialog.Title=purpose switch {"material-pack"=>"安裝材質套件 ZIP","model-pack"=>"安裝物件套件 ZIP","model"=>"匯入 GLB 模型","model-export"=>"將選取的物件匯出為 GLB","project-open"=>"開啟專案",_=>"儲存專案"};
+		// Without this the dialog opens in the process folder, which on macOS is inside the .app bundle.
+		_fileDialog.CurrentDir=PackLocations.DialogDirectory(_dialogDirectory,_projectPath,OS.GetSystemDir(OS.SystemDir.Documents));
+		if(purpose=="project-save") _fileDialog.CurrentFile=(string.IsNullOrWhiteSpace(_projectName.Text)?"我的家":_projectName.Text.Trim())+".homeform.json";
 		_fileDialog.PopupCentered(new Vector2I(850,600));
 	}
 
@@ -728,6 +733,9 @@ public partial class Main : Control
 	{
 		try
 		{
+			if(_pendingImport is "project-save" or "model-export" && PackLocations.InsideBundle(path))
+				throw new IOException("不能儲存在應用程式（.app）內部，更新時會被刪除。請改選「文件」等其他資料夾。");
+			_dialogDirectory=Path.GetDirectoryName(Path.GetFullPath(path));
 			switch(_pendingImport)
 			{
 				case "model": BeginItemPlacement(PrepareAsset(path,"model"));break;

@@ -12,6 +12,8 @@ public partial class Main
     private ConfirmationDialog? _packDialog;
     private string? _pendingPackPath;
     private ModelPackPreview? _pendingPack;
+    private ConfirmationDialog? _packRemoveDialog;
+    private InstalledModelPack? _packToRemove;
 
     private async Task PreviewModelPack(string path)
     {
@@ -58,11 +60,73 @@ public partial class Main
         finally { _pendingPack = null; _pendingPackPath = null; _packBusy = false; }
     }
 
+    private bool UsesModelPack(ItemData item, string id)
+    {
+        if (string.IsNullOrEmpty(item.AssetPath)) return false;
+        string folder = Path.Combine(Path.GetFullPath(_modelPackRoot), id) + Path.DirectorySeparatorChar;
+        try { return Path.GetFullPath(item.AssetPath).StartsWith(folder, StringComparison.OrdinalIgnoreCase); }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+    }
+
+    private void ShowInstalledModelPacks(Container parent)
+    {
+        var packs = ModelPackStore.List(_modelPackRoot).GroupBy(pack => pack.Manifest.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.OrderByDescending(pack => pack.Manifest.Version, System.Collections.Generic.Comparer<string>.Create(ModelPackStore.CompareVersions)).First())
+            .OrderBy(pack => pack.Manifest.Name, StringComparer.Ordinal).ToArray();
+        parent.AddChild(Caption("已安裝的物件套件"));
+        if (packs.Length == 0) { parent.AddChild(Note("尚未安裝物件套件。")); return; }
+        foreach (var pack in packs)
+        {
+            var current = pack;
+            var row = Row(parent);
+            var label = Note($"{pack.Manifest.Name}\n{pack.Manifest.Version} · {pack.Manifest.Models.Count} 個物件");
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill; label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            row.AddChild(label);
+            var remove = Action("移除", () => ConfirmRemoveModelPack(current), "GhostButton");
+            remove.SetMeta("remove_pack", pack.Manifest.Id); remove.TooltipText = "移除「" + pack.Manifest.Name + "」的所有版本";
+            row.AddChild(remove);
+        }
+    }
+
+    private void ConfirmRemoveModelPack(InstalledModelPack pack)
+    {
+        if (_packBusy) { _status.Text = "模型套件正在處理中，請稍候。"; return; }
+        if (_packRemoveDialog == null)
+        {
+            _packRemoveDialog = new ConfirmationDialog { Title = "移除物件套件", DialogAutowrap = true };
+            _packRemoveDialog.GetOkButton().Text = "移除";
+            _packRemoveDialog.GetCancelButton().Text = "取消";
+            _packRemoveDialog.Confirmed += RemovePendingModelPack;
+            AddChild(_packRemoveDialog);
+        }
+        _packToRemove = pack;
+        int used = _project.Items.Count(item => UsesModelPack(item, pack.Manifest.Id));
+        _packRemoveDialog.DialogText = $"要移除「{pack.Manifest.Name}」嗎？\n這會刪除此套件已安裝的所有版本，物件清單不再列出其中的物件。\n"
+            + (used > 0 ? $"\n目前專案有 {used} 個物件使用此套件，移除後會顯示為灰色方塊。\n" : "")
+            + "\n其他已儲存的專案若使用此套件，也會顯示為灰色方塊。重新安裝同一版本即可恢復。";
+        _packRemoveDialog.PopupCentered(new Vector2I(460, 0));
+    }
+
+    private void RemovePendingModelPack()
+    {
+        if (_packToRemove is not { } pack) return;
+        _packToRemove = null;
+        try
+        {
+            ModelPackStore.Remove(_modelPackRoot, pack.Manifest.Id);
+            RebuildItems();
+            if (_leftSection == "import") ShowImport(); else if (_leftSection == "objects") ShowObjects();
+            _status.Text = $"已移除「{pack.Manifest.Name}」。";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        { _status.Text = "無法移除套件：" + error.Message; }
+    }
+
     private static string CatalogCategory(ModelPackEntry model)
     {
         // Furniture with a built-in light, such as a lit headboard, stays with its furniture type.
         if (model.Properties?.Type == "lamp" || (model.Properties?.Light != null && model.Properties.Type == "object")) return "燈光";
-        return model.Properties?.Type == "cabinet" ? "廚房" : "家具";
+        return model.Properties?.Type == "cabinet" || model.Properties?.Category == "kitchen" ? "廚房" : "家具";
     }
 
     private void AddCatalogModelTile(GridContainer grid, CatalogModel entry)

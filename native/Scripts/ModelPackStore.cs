@@ -214,6 +214,14 @@ public static class ModelPackStore
         finally { if (System.IO.Directory.Exists(staging)) System.IO.Directory.Delete(staging,true); }
     }
 
+    // Removes every installed version of one pack. Projects that used it fall back to placeholder boxes.
+    public static void Remove(string root, string id)
+    {
+        if (!Identifier.IsMatch(id ?? "")) throw new InvalidDataException("套件 ID 無效。");
+        var folder = Path.Combine(Path.GetFullPath(root), id!);
+        if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+    }
+
     public static IEnumerable<InstalledModelPack> List(string root)
     {
         if (!System.IO.Directory.Exists(root)) yield break;

@@ -20,6 +20,8 @@ public sealed class FurnitureProperties
 	[JsonPropertyName("seat_tilt_degrees")] public float SeatTiltDegrees { get; set; }
 	[JsonPropertyName("seat_reference_height_depth_ratio")] public float SeatReferenceHeightDepthRatio { get; set; }
 	[JsonPropertyName("light")] public FurnitureLightProperties? Light { get; set; }
+	// Optional catalog section; "kitchen" lists the model with the kitchen pieces. Unknown values keep the default section.
+	[JsonPropertyName("category")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Category { get; set; }
 	// Small objects such as appliances: placement sets them on the table or cabinet under the pointer.
 	[JsonPropertyName("rests_on_surfaces")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RestsOnSurfaces { get; set; }
 	// Light channels and cornices: a new item is placed with its top this far below the ceiling.
@@ -60,6 +62,7 @@ public sealed class FurnitureProperties
 		if (Hanging != null && (!float.IsFinite(Hanging.ShadeHeight) || Hanging.ShadeHeight <= 0 || Hanging.ShadeHeight > 8
 			|| !float.IsFinite(Hanging.ShadeDiameter) || Hanging.ShadeDiameter <= 0 || Hanging.ShadeDiameter > 20))
 			throw new InvalidDataException("吊燈的燈罩高度或直徑無效。");
+		if (Category is { Length: > 40 }) throw new InvalidDataException("家具分類名稱過長。");
 		if (CeilingOffset is { } offset && (!float.IsFinite(offset) || offset < 0 || offset > 3))
 			throw new InvalidDataException("與天花板的距離無效。");
 		if (Type is not ("object" or "sofa" or "chair" or "bed" or "table" or "cabinet" or "rug" or "lamp" or "tvstand" or "storage" or "shelf")

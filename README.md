@@ -31,6 +31,7 @@ Homeform Studio is a native Godot/C# home design editor for Windows and macOS. T
 - Enable **僅燈光照明** in the lighting tab to remove ambient fill and the editor sun. Only active fixtures illuminate surfaces; all lights off leaves a dark interior. Switch back for bright editing. Wall occlusion is mandatory in this mode, including for previously saved lights with shadows disabled. New fixtures cast shadows by default. Opaque walls block direct light while genuine door/window openings remain open; floor-plan opening walls retain full-height shadow geometry. The compatibility viewport uses a 4096-pixel shadow atlas and a 64-light per-object limit. This is direct real-time lighting, without full indirect light bounces or calibrated lighting calculations.
 - Import a local `.glb` model with its real 3D geometry. Importing photos, product-page URLs and AI generation are no longer supported. Saved rooms containing unsupported object types cannot be opened.
 - Organize placed objects into collapsible room groups, assigned from floor areas or manually in the inspector. Selecting an object in the scene reveals its room; search also matches room names.
+- **匯入** lists the installed model packs; **移除** deletes every installed version of a pack after confirmation. Objects that used it stay in saved projects as grey placeholder boxes until the pack is installed again.
 - Installed pack models appear in the normal furniture, kitchen and lighting categories. Repeated model IDs display only the latest installed semantic version; historical assets remain available for saved rooms.
 - New rugs default to 0.05 m elevation and retain their actual thickness. Thin rugs remain walkable at that elevation.
 - Opening older projects restores missing furniture properties from their GLB assets, including rug walkability, while retaining saved positions and dimensions.
@@ -100,7 +101,9 @@ light, so the wash is direct light only.
 Version 1.8.0 adds three countertop appliances that rest on tables and cabinets: a 46.6 × 39.3 × 29.5 cm
 black microwave, a 45.6 × 44 × 33.1 cm black oven and a 22.6 × 17.1 × 27.5 cm white kettle.
 
-Install `model-packs/lounge/Homeform-Lounge-1.8.0.zip` through the same model-pack
+Version 1.9.0 lists the espresso machine, microwave, oven and kettle under Kitchen (`"category": "kitchen"`;
+older app versions ignore the field and keep them under Furniture).
+Install `model-packs/lounge/Homeform-Lounge-1.9.0.zip` through the same model-pack
 importer, or import its standalone GLB. Textures are embedded. Rebuild with
 `node tools/build_lounge_pack.mjs`; append `--check` to verify generated files.
 It uses the existing pack format and can coexist with the starter pack.
@@ -160,9 +163,16 @@ dotnet build native/Homeform.csproj
 ### Graphics quality
 
 **畫質** in the status bar chooses between **標準** (the Compatibility renderer, the default, which
-runs everywhere and computes direct light only) and **高畫質** (Forward+, the base for bounced
-indirect light; SDFGI is not enabled yet). The renderer is fixed when the engine starts, so
-applying a choice restarts the program with the saved project.
+runs everywhere) and **高畫質** (Forward+ with SDFGI real-time global illumination). The renderer
+is fixed when the engine starts, so applying a choice restarts the program with the saved project.
+
+Standard quality has no global illumination, so bounced light is approximated: where a lamp's beam
+meets a floor, ceiling, room wall, wall segment or ceiling panel, a few soft fill lights tinted by
+that surface light the room (`Main.BounceLight.cs`; at most four per lamp, none for a lamp that is
+switched off). The fills only cast shadows in **僅燈光照明** mode. High quality removes the fills and
+lets SDFGI bounce the light; the flat ambient fill is lowered there. Light aimed upward needs
+**顯示天花板** (or walk mode) in high quality, because SDFGI only bounces off surfaces that are drawn.
+SDFGI has not been verified on a discrete graphics card by the project's own tests.
 
 High quality is a confirmed trial. The first restart passes `--rendering-method forward_plus`
 once and asks whether the picture is correct, reporting shaders the graphics card failed to
@@ -203,7 +213,7 @@ Release conventions used by the updater:
   `Homeform-macOS.zip`. Windows ZIPs contain the EXE, PCK and
   `data_Homeform_windows_x86_64`; macOS ZIPs contain a single `.app`.
 - Model tags: `models-<slug>-vMAJOR.MINOR.PATCH`; the catalog ID must be
-  `homeform-<slug>` (for example `models-lounge-v1.8.0` / `homeform-lounge`).
+  `homeform-<slug>` (for example `models-lounge-v1.9.0` / `homeform-lounge`).
 - Material tags: `materials-<slug>-vMAJOR.MINOR.PATCH`; the same ID convention
   applies, with `materials-starter` mapping to the existing `homeform-surfaces` ID.
 - Each pack release has exactly one installable ZIP. Each ZIP needs GitHub's

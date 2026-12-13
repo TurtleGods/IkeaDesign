@@ -300,6 +300,7 @@ public partial class Main
 		Heading(pack,"folder","物件套件");
 		pack.AddChild(Note("安裝 Homeform 模型包 ZIP，一次加入整包家具與正確尺寸，之後可在「物件」分頁選用。"));
 		pack.AddChild(Wide(Action("安裝物件套件 ZIP…",() => OpenDialog("model-pack"),"PrimaryButton")));
+		ShowInstalledModelPacks(pack);
 		var surfaces=Card(_left,true);
 		Heading(surfaces,"floor","材質套件");
 		surfaces.AddChild(Note("已內建白色牆面與無縫瓷面。選取牆或地板，在右側調整材質、紋理方向與尺寸。"));
