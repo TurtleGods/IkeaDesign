@@ -19,7 +19,14 @@ for(const source of sources){
   entries.push({id:def.id,name:def.name,file,dimensions_m:meta.dimensions_m,sha256:createHash('sha256').update(model).digest('hex'),properties:meta.homeform_properties,accuracy:'visual approximation'});
   files.push([file,model],[`source/${source}`,Buffer.from(JSON.stringify(def,null,2)+'\n')]);
 }
-const manifest={format:'homeform-model-pack-v1',id:'homeform-lounge',version:'1.9.0',name:'居家家具套件',models:entries};
+execFileSync(process.execPath,[path.join(root,'tools/build_reference_living.mjs'),...(check?['--check']:[])],{cwd:root,stdio:'inherit'});
+for(const model of JSON.parse(fs.readFileSync(path.join(pack,'reference-living-entries.json'),'utf8'))){
+  entries.push(model);
+  files.push([model.file,fs.readFileSync(path.join(pack,model.file))]);
+  const source=`source/${model.id}.json`;
+  files.push([source,fs.readFileSync(path.join(pack,source))]);
+}
+const manifest={format:'homeform-model-pack-v1',id:'homeform-lounge',version:'1.10.0',name:'居家家具套件',models:entries};
 const catalog=Buffer.from(JSON.stringify(manifest,null,2)+'\n');
 const readme=Buffer.from(fs.readFileSync(path.join(pack,'README.md'),'utf8').replace(/\r\n/g,'\n'));
 function save(file,bytes){const dest=path.join(pack,file);if(check){if(!fs.readFileSync(dest).equals(bytes))throw Error(`Outdated ${file}`);}else fs.writeFileSync(dest,bytes);}
